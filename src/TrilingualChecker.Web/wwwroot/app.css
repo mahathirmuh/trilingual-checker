@@ -877,6 +877,134 @@ h1:focus {
     font-size: 0.92rem;
 }
 
+.stitch-doc-list {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.stitch-doc-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.15rem;
+    border: 1px solid var(--tc-border);
+    border-radius: 8px;
+    background: #fff;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.stitch-doc-card:hover {
+    background: var(--tc-surface-low);
+    border-color: rgba(49, 107, 243, 0.28);
+}
+
+.stitch-doc-main,
+.stitch-doc-side,
+.stitch-doc-meta,
+.stitch-doc-language-tags {
+    display: flex;
+    align-items: center;
+}
+
+.stitch-doc-main {
+    gap: 0.9rem;
+    min-width: 0;
+}
+
+.stitch-doc-copy {
+    min-width: 0;
+}
+
+.stitch-doc-copy h4 {
+    margin: 0;
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--tc-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.stitch-doc-meta {
+    gap: 0.45rem;
+    margin-top: 0.25rem;
+    color: var(--tc-muted);
+    font-size: 0.88rem;
+}
+
+.stitch-doc-dot {
+    color: #9ca3af;
+}
+
+.stitch-doc-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--tc-surface-high);
+    color: #334155;
+    font-size: 1.25rem;
+    font-variation-settings: "FILL" 0, "wght" 400, "opsz" 20;
+    flex: 0 0 auto;
+}
+
+.stitch-doc-side {
+    gap: 1rem;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.stitch-doc-language-tags {
+    gap: 0.35rem;
+}
+
+.stitch-lang-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.85rem;
+    padding: 0.2rem 0.45rem;
+    border: 1px solid var(--tc-border);
+    border-radius: 4px;
+    background: #fff;
+    color: #5b6472;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.72rem;
+}
+
+.stitch-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid #cbd5f5;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #374151;
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.stitch-status-pill.success {
+    border-color: #d7dff7;
+    background: #e7ecfb;
+    color: #364152;
+}
+
+.stitch-status-pill.warning {
+    border-color: #f6dfb8;
+    background: #fff7e7;
+    color: #9a6700;
+}
+
+.stitch-status-pill.danger {
+    border-color: #f0c5bf;
+    background: #fff1ef;
+    color: #b42318;
+}
+
 .upload-message.success {
     border-color: rgba(22, 163, 74, 0.16);
     background: rgba(240, 253, 244, 0.94);
@@ -1119,5 +1247,15 @@ h1:focus {
 
     .upload-dropzone-title {
         font-size: 1.6rem;
+    }
+
+    .stitch-doc-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .stitch-doc-side {
+        width: 100%;
+        justify-content: space-between;
     }
 }

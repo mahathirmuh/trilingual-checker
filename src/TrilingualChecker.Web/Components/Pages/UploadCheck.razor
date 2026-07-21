@@ -137,6 +137,51 @@
         }
         else
         {
+            <div class="stitch-doc-list">
+                @foreach (var result in RecentDocumentCards)
+                {
+                    <article class="stitch-doc-card">
+                        <div class="stitch-doc-main">
+                            <div class="stitch-doc-icon material-symbols-outlined" aria-hidden="true">@FileIcon(result.FileName)</div>
+                            <div class="stitch-doc-copy">
+                                <h4>@result.FileName</h4>
+                                <div class="stitch-doc-meta">
+                                    <span>@DocumentMetaLabel(result)</span>
+                                    <span class="stitch-doc-dot">•</span>
+                                    <span>@FormatSize(result.SizeBytes)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stitch-doc-side">
+                            <div class="stitch-doc-language-tags">
+                                @if (result.IndonesiaDetected)
+                                {
+                                    <span class="stitch-lang-tag">ID</span>
+                                }
+                                @if (result.EnglishDetected)
+                                {
+                                    <span class="stitch-lang-tag">EN</span>
+                                }
+                                @if (result.ChineseDetected)
+                                {
+                                    <span class="stitch-lang-tag">ZH</span>
+                                }
+                            </div>
+                            <span class="@RecentCardStatusClass(result)">@RecentCardStatusLabel(result)</span>
+                        </div>
+                    </article>
+                }
+            </div>
+
+            <div class="panel-header mt-4">
+                <div>
+                    <p class="section-kicker">Detailed Results</p>
+                    <h3 class="h5 mb-1">Operational Table</h3>
+                    <p class="panel-copy mb-0">Gunakan toolbar dan tabel berikut untuk filter lanjutan, selection, dan export CSV.</p>
+                </div>
+            </div>
+
             <div class="review-toolbar upload-results-toolbar mb-3">
                 <div class="queue-tabs mb-0">
                     <button class="@FilterTabClass(UploadFilterMode.All)" @onclick="() => SetFilter(UploadFilterMode.All)">Semua <span>@_results.Count</span></button>
@@ -551,6 +596,63 @@
 
     private static bool ContainsIgnoreCase(string? source, string keyword) =>
         source?.Contains(keyword, StringComparison.OrdinalIgnoreCase) == true;
+
+    private List<UploadCheckResult> RecentDocumentCards => FilteredResults.Take(6).ToList();
+
+    private static string DocumentMetaLabel(UploadCheckResult result) =>
+        result.IsSupported ? "Analyzed in current session" : "Unsupported format";
+
+    private static string FileIcon(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        return extension switch
+        {
+            ".pdf" => "picture_as_pdf",
+            ".doc" or ".docx" => "description",
+            ".xls" or ".xlsx" => "table_view",
+            _ => "draft"
+        };
+    }
+
+    private static string RecentCardStatusClass(UploadCheckResult result)
+    {
+        if (!result.IsSupported || result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error)
+        {
+            return "stitch-status-pill danger";
+        }
+
+        if (result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr)
+        {
+            return "stitch-status-pill warning";
+        }
+
+        if (result.IsTrilingual)
+        {
+            return "stitch-status-pill success";
+        }
+
+        return "stitch-status-pill";
+    }
+
+    private static string RecentCardStatusLabel(UploadCheckResult result)
+    {
+        if (!result.IsSupported || result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error)
+        {
+            return "Error";
+        }
+
+        if (result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr)
+        {
+            return "Needs OCR";
+        }
+
+        if (result.IsTrilingual)
+        {
+            return "Checked";
+        }
+
+        return "Needs Review";
+    }
 
     private string UploadMessageClass => _messageTone switch
     {
