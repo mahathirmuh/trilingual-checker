@@ -93,7 +93,7 @@ jobs:
         run: dotnet publish .\src\TrilingualChecker.Web\TrilingualChecker.Web.csproj --configuration Release --no-restore --output .\artifacts\publish /p:UseAppHost=false
 
       - name: Upload publish artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trilingual-checker-web-release
           path: artifacts/publish
