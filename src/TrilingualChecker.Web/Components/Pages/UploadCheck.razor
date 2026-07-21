@@ -7,7 +7,7 @@
 <PageTitle>Upload Check</PageTitle>
 
 <div class="page-surface">
-    <section class="workspace-header">
+    <section class="workspace-header workspace-header-compact">
         <div>
             <p class="section-kicker">Upload Check</p>
             <h2 class="section-title">Upload file lalu cek apakah dokumen sudah trilingual.</h2>
@@ -15,8 +15,8 @@
         </div>
 
         <div class="workspace-header-actions">
-            <a class="btn btn-outline-secondary" href="/">Kembali ke dashboard</a>
-            <a class="btn btn-outline-secondary" href="masterlist">Buka masterlist</a>
+            <a class="text-action" href="/">Dashboard</a>
+            <a class="text-action" href="masterlist">Masterlist</a>
         </div>
     </section>
 
@@ -48,12 +48,12 @@
             <div>
                 <p class="section-kicker">Upload Panel</p>
                 <h3 class="h4 mb-1">Pilih satu atau beberapa file</h3>
-                <p class="panel-copy mb-0">Maksimal ukuran file `20 MB` per file. Hasil analisis akan muncul di tabel di bawah.</p>
+                <p class="panel-copy mb-0">Klik area upload di bawah untuk memilih file. Maksimal ukuran file `20 MB` per file dan hasil analisis akan langsung muncul di tabel.</p>
             </div>
         </div>
 
         <div class="upload-stage">
-            <div class="upload-stage-copy">
+            <div class="upload-stage-copy upload-stage-inline-notes">
                 <div class="upload-stage-note">
                     <strong>Format yang diterima</strong>
                     <span>@string.Join(", ", UploadCheckAnalysisService.GetAcceptedExtensions())</span>
@@ -68,19 +68,29 @@
                 </div>
             </div>
 
-            <div class="upload-dropzone">
-                <label class="btn btn-primary upload-button upload-button-large">
-                    Pilih file untuk dicek
+            <div>
+                <label class="upload-dropzone upload-dropzone-interactive">
                     <InputFile class="upload-input"
                                OnChange="HandleFilesSelected"
                                multiple
                                accept=".pdf,.docx,.xlsx,.xls,.doc" />
+                    <span class="upload-dropzone-icon">UP</span>
+                    <span class="upload-dropzone-title">Klik area ini untuk pilih file</span>
+                    <span class="upload-dropzone-help">Bisa pilih satu atau beberapa file sekaligus tanpa pindah halaman.</span>
+                    <span class="upload-dropzone-meta">
+                        <span class="pill">Maks 10 file</span>
+                        <span class="pill">20 MB per file</span>
+                        <span class="pill">Analisis langsung</span>
+                    </span>
                 </label>
-                <span class="upload-dropzone-help">Bisa pilih satu atau beberapa file sekaligus.</span>
+
+                <div class="upload-inline-actions">
+                    <span class="upload-dropzone-help">Gunakan PDF, DOCX, XLSX, XLS, atau DOC untuk hasil terbaik.</span>
                 @if (_results.Count > 0)
                 {
                     <button class="btn btn-outline-danger" @onclick="ClearResults">Bersihkan hasil</button>
                 }
+                </div>
             </div>
         </div>
 
@@ -118,9 +128,14 @@
 
         @if (_results.Count == 0)
         {
-            <div class="empty-state">
+            <div class="empty-state upload-empty-state">
                 <strong>Belum ada file yang dianalisis.</strong>
-                <p class="mb-0 mt-2">Upload file PDF, DOCX, XLSX, XLS, atau DOC untuk mulai mengecek status trilingual dokumen.</p>
+                <p class="mb-0 mt-2">Mulai dari panel upload di atas, lalu sistem akan menampilkan status bahasa, kebutuhan OCR, dan cuplikan hasil ekstraksi.</p>
+                <div class="empty-checklist">
+                    <span class="pill">Upload hingga 10 file</span>
+                    <span class="pill">Cek ID, EN, ZH sekaligus</span>
+                    <span class="pill">Export CSV setelah selesai</span>
+                </div>
             </div>
         }
         else
