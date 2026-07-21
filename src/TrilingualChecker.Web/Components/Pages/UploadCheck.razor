@@ -1,6 +1,7 @@
 @page "/upload-check"
 @rendermode InteractiveServer
 @using Microsoft.AspNetCore.Components.Forms
+@inject IJSRuntime JS
 @inject UploadCheckAnalysisService UploadAnalysis
 
 <PageTitle>Upload Check</PageTitle>
@@ -124,6 +125,21 @@
         }
         else
         {
+            <div class="review-toolbar upload-results-toolbar mb-3">
+                <div class="queue-tabs mb-0">
+                    <button class="@FilterTabClass(UploadFilterMode.All)" @onclick="() => SetFilter(UploadFilterMode.All)">Semua <span>@_results.Count</span></button>
+                    <button class="@FilterTabClass(UploadFilterMode.Trilingual)" @onclick="() => SetFilter(UploadFilterMode.Trilingual)">Trilingual <span>@_results.Count(r => r.IsTrilingual)</span></button>
+                    <button class="@FilterTabClass(UploadFilterMode.NeedsReview)" @onclick="() => SetFilter(UploadFilterMode.NeedsReview)">Belum <span>@_results.Count(r => !r.IsTrilingual)</span></button>
+                    <button class="@FilterTabClass(UploadFilterMode.NeedsOcr)" @onclick="() => SetFilter(UploadFilterMode.NeedsOcr)">Needs OCR <span>@_results.Count(r => r.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr)</span></button>
+                    <button class="@FilterTabClass(UploadFilterMode.Error)" @onclick="() => SetFilter(UploadFilterMode.Error)">Error <span>@_results.Count(r => !r.IsSupported || r.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error)</span></button>
+                </div>
+
+                <div class="toolbar-actions">
+                    <span class="pill">@FilteredResults.Count hasil tampil</span>
+                    <button class="btn btn-outline-secondary" @onclick="ExportCsvAsync">Export CSV</button>
+                </div>
+            </div>
+
             <div class="table-responsive source-table-wrap">
                 <table class="soft-table soft-table-compact align-middle">
                     <thead>
@@ -142,7 +158,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var result in _results)
+                        @foreach (var result in FilteredResults)
                         {
                             <tr class="@RowClass(result)">
                                 <td class="sticky-col">
@@ -181,6 +197,7 @@
     private bool _isAnalyzing;
     private string? _message;
     private UploadMessageTone _messageTone = UploadMessageTone.Info;
+    private UploadFilterMode _filterMode = UploadFilterMode.All;
 
     private async Task HandleFilesSelected(InputFileChangeEventArgs e)
     {
@@ -227,6 +244,7 @@
         _results.Clear();
         _message = "Hasil analisis dibersihkan.";
         _messageTone = UploadMessageTone.Info;
+        _filterMode = UploadFilterMode.All;
     }
 
     private static string FormatSize(long sizeBytes)
@@ -236,6 +254,22 @@
     }
 
     private static string FormatPercent(double share) => $"{share * 100:0.#}%";
+    private List<UploadCheckResult> FilteredResults => _results.Where(MatchesFilter).ToList();
+
+    private void SetFilter(UploadFilterMode mode) => _filterMode = mode;
+
+    private string FilterTabClass(UploadFilterMode mode) =>
+        _filterMode == mode ? "queue-tab active" : "queue-tab";
+
+    private bool MatchesFilter(UploadCheckResult result) => _filterMode switch
+    {
+        UploadFilterMode.Trilingual => result.IsTrilingual,
+        UploadFilterMode.NeedsReview => !result.IsTrilingual,
+        UploadFilterMode.NeedsOcr => result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr,
+        UploadFilterMode.Error => !result.IsSupported || result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error,
+        _ => true
+    };
+
     private string UploadMessageClass => _messageTone switch
     {
         UploadMessageTone.Success => "success",
@@ -243,6 +277,57 @@
         UploadMessageTone.Error => "danger",
         _ => string.Empty
     };
+
+    private async Task ExportCsvAsync()
+    {
+        var rows = FilteredResults;
+        if (rows.Count == 0)
+        {
+            _message = "Tidak ada hasil yang bisa diexport untuk filter saat ini.";
+            _messageTone = UploadMessageTone.Warning;
+            return;
+        }
+
+        var csv = BuildCsv(rows);
+        var base64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(csv));
+        var fileName = $"upload-check-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
+
+        await JS.InvokeVoidAsync("trilingualChecker.downloadBase64File", fileName, "text/csv;charset=utf-8;", base64);
+
+        _message = $"CSV berhasil diexport untuk {rows.Count} hasil.";
+        _messageTone = UploadMessageTone.Success;
+    }
+
+    private static string BuildCsv(IReadOnlyList<UploadCheckResult> rows)
+    {
+        var values = new List<string>
+        {
+            "File Name,Size Bytes,Extraction,Indonesia,English,Chinese,Trilingual,Total Letters,Indonesia Share,English Share,Chinese Share,Notes,Preview"
+        };
+
+        values.AddRange(rows.Select(row => string.Join(",",
+            Csv(row.FileName),
+            row.SizeBytes.ToString(),
+            Csv(row.ExtractionStatus.ToString()),
+            Csv(row.IndonesiaDetected ? "Detected" : "Missing"),
+            Csv(row.EnglishDetected ? "Detected" : "Missing"),
+            Csv(row.ChineseDetected ? "Detected" : "Missing"),
+            Csv(row.IsTrilingual ? "Yes" : "No"),
+            row.TotalLetters.ToString(),
+            row.IndonesiaShare.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture),
+            row.EnglishShare.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture),
+            row.ChineseShare.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture),
+            Csv(row.Notes),
+            Csv(row.ExtractPreview))));
+
+        return string.Join(Environment.NewLine, values);
+    }
+
+    private static string Csv(string? value)
+    {
+        var normalized = value?.Replace("\"", "\"\"") ?? string.Empty;
+        return $"\"{normalized}\"";
+    }
 
     private static string RowClass(UploadCheckResult result)
     {
@@ -290,6 +375,15 @@
         Info,
         Success,
         Warning,
+        Error
+    }
+
+    private enum UploadFilterMode
+    {
+        All,
+        Trilingual,
+        NeedsReview,
+        NeedsOcr,
         Error
     }
 }
