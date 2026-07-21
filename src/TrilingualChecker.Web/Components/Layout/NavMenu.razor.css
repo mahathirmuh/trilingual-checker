@@ -24,6 +24,11 @@
     color: inherit;
 }
 
+.brand-copy,
+.nav-entry-copy {
+    min-width: 0;
+}
+
 .brand-link strong,
 .brand-link small {
     display: block;
@@ -149,6 +154,43 @@
 .nav-entry-icon.secondary {
     background: rgba(148, 163, 184, 0.12);
     color: #94a3b8;
+}
+
+.nav-shell.is-collapsed {
+    align-items: center;
+}
+
+.nav-shell.is-collapsed .nav-brand {
+    width: 100%;
+    padding-bottom: 0.45rem;
+}
+
+.nav-shell.is-collapsed .brand-link {
+    justify-content: center;
+}
+
+.nav-shell.is-collapsed .brand-copy,
+.nav-shell.is-collapsed .nav-section-label,
+.nav-shell.is-collapsed .nav-entry-copy {
+    display: none;
+}
+
+.nav-shell.is-collapsed .nav-section,
+.nav-shell.is-collapsed .nav-list {
+    width: 100%;
+    align-items: center;
+}
+
+.nav-shell.is-collapsed ::deep .nav-entry {
+    justify-content: center;
+    width: 2.35rem;
+    padding-inline: 0;
+}
+
+.nav-shell.is-collapsed .nav-entry-icon {
+    width: 1.15rem;
+    height: 1.15rem;
+    font-size: 0.62rem;
 }
 
 .nav-shortcuts {

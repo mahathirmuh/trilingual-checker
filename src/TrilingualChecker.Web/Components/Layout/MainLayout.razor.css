@@ -3,6 +3,11 @@
     display: grid;
     grid-template-columns: 208px 1fr;
     background: #f5f7fb;
+    transition: grid-template-columns 0.2s ease;
+}
+
+.app-shell.sidebar-collapsed {
+    grid-template-columns: 74px 1fr;
 }
 
 .app-sidebar {
@@ -12,6 +17,12 @@
     padding: 0.75rem 0.6rem;
     border-right: 1px solid rgba(148, 163, 184, 0.16);
     background: #fbfcfe;
+    overflow: hidden;
+    transition: padding 0.2s ease;
+}
+
+.app-shell.sidebar-collapsed .app-sidebar {
+    padding-inline: 0.45rem;
 }
 
 .app-main {
@@ -34,6 +45,34 @@
 
 .app-header-copy {
     min-width: 0;
+}
+
+.app-header-topline {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.1rem;
+}
+
+.sidebar-toggle {
+    width: 1.9rem;
+    height: 1.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 9px;
+    background: rgba(248, 250, 252, 0.96);
+    color: #475569;
+    font-size: 0.82rem;
+    font-weight: 800;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.sidebar-toggle:hover {
+    border-color: rgba(37, 99, 235, 0.18);
+    background: rgba(37, 99, 235, 0.06);
+    color: #1d4ed8;
 }
 
 .app-breadcrumb {
@@ -215,10 +254,18 @@
         grid-template-columns: 1fr;
     }
 
+    .app-shell.sidebar-collapsed {
+        grid-template-columns: 1fr;
+    }
+
     .app-sidebar {
         position: static;
         height: auto;
         padding: 1rem 1rem 0;
+    }
+
+    .app-shell.sidebar-collapsed .app-sidebar {
+        display: none;
     }
 
     .app-main {

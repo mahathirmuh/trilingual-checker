@@ -1,8 +1,8 @@
-<div class="nav-shell">
+<div class="nav-shell @(Collapsed ? "is-collapsed" : string.Empty)">
     <div class="nav-brand">
         <a class="brand-link" href="">
             <span class="brand-mark">TC</span>
-            <span>
+            <span class="brand-copy">
                 <strong>Trilingual Checker</strong>
                 <small>Workspace</small>
             </span>
@@ -14,35 +14,35 @@
         <nav class="nav-list">
             <NavLink class="nav-entry light" href="" Match="NavLinkMatch.All" style="text-decoration:none;">
                 <span class="nav-entry-icon">D</span>
-                <span>
+                <span class="nav-entry-copy">
                     <strong>Dashboard</strong>
                 </span>
             </NavLink>
 
             <NavLink class="nav-entry light" href="masterlist" style="text-decoration:none;">
                 <span class="nav-entry-icon">M</span>
-                <span>
+                <span class="nav-entry-copy">
                     <strong>Masterlist</strong>
                 </span>
             </NavLink>
 
             <NavLink class="nav-entry light" href="upload-check" style="text-decoration:none;">
                 <span class="nav-entry-icon">U</span>
-                <span>
+                <span class="nav-entry-copy">
                     <strong>Upload</strong>
                 </span>
             </NavLink>
 
             <NavLink class="nav-entry light" href="review" style="text-decoration:none;">
                 <span class="nav-entry-icon">R</span>
-                <span>
+                <span class="nav-entry-copy">
                     <strong>Review</strong>
                 </span>
             </NavLink>
 
             <NavLink class="nav-entry light" href="status" style="text-decoration:none;">
                 <span class="nav-entry-icon">S</span>
-                <span>
+                <span class="nav-entry-copy">
                     <strong>Status</strong>
                 </span>
             </NavLink>
@@ -50,3 +50,8 @@
     </div>
 
 </div>
+
+@code {
+    [Parameter]
+    public bool Collapsed { get; set; }
+}
