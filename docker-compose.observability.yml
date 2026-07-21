@@ -24,8 +24,10 @@ services:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
       - "--web.enable-lifecycle"
+      - "--web.enable-remote-write-receiver"
     volumes:
       - ./ops/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/observability/prometheus-alerts.yml:/etc/prometheus/prometheus-alerts.yml:ro
       - prometheus-data:/prometheus
     ports:
       - "9090:9090"
@@ -46,6 +48,31 @@ services:
       - "4319:4317"
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.5.3
+    container_name: trilingual-loki
+    command:
+      - "-config.file=/etc/loki/config.yaml"
+    volumes:
+      - ./ops/observability/loki-config.yaml:/etc/loki/config.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "3100:3100"
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:3.5.3
+    container_name: trilingual-promtail
+    command:
+      - "-config.file=/etc/promtail/config.yaml"
+    volumes:
+      - ./ops/observability/promtail-config.yaml:/etc/promtail/config.yaml:ro
+      - ./src/TrilingualChecker.Web/logs:/var/log/trilingual-checker:ro
+      - promtail-data:/tmp/promtail
+    depends_on:
+      - loki
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:12.1.1
     container_name: trilingual-grafana
@@ -59,11 +86,14 @@ services:
     ports:
       - "3000:3000"
     depends_on:
+      - loki
       - prometheus
       - tempo
     restart: unless-stopped
 
 volumes:
+  loki-data:
   prometheus-data:
+  promtail-data:
   tempo-data:
   grafana-data:

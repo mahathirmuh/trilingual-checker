@@ -9,6 +9,7 @@ secrets.json
 *.received.*
 Masterlist*.xlsx
 changes-report*.csv
+src/TrilingualChecker.Web/logs/
 
 # OS
 Thumbs.db

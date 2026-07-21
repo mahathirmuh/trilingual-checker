@@ -1,0 +1,39 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/promtail/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: trilingual-checker-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: trilingual-checker
+          app: trilingual-checker-web
+          environment: local
+          __path__: /var/log/trilingual-checker/*.ndjson
+
+    pipeline_stages:
+      - json:
+          expressions:
+            timestamp: "@t"
+            level: "@l"
+            message: "@m"
+            trace_id: TraceId
+            span_id: SpanId
+            request_path: RequestPath
+      - labels:
+          level:
+          trace_id:
+          request_path:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano
+      - output:
+          source: message

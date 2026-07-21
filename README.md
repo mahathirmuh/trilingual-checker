@@ -78,6 +78,7 @@ Observability baseline:
 - OpenTelemetry metrics and traces are instrumented for ASP.NET Core, outgoing HTTP calls, runtime metrics, and internal job processing
 - set `OpenTelemetry:OtlpEndpoint` to export telemetry to an OTLP collector such as Grafana Alloy or OpenTelemetry Collector
 - for a local ready-made stack, run `docker compose -f docker-compose.observability.yml up -d`
+- the local observability stack now includes `Prometheus`, `Tempo`, `Loki`, `Promtail`, and `Grafana`
 
 ## Test
 

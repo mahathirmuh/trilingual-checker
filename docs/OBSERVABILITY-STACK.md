@@ -1,6 +1,6 @@
 # Stack Observability Lokal
 
-Dokumen ini menjelaskan cara menjalankan stack observability lokal untuk `Trilingual Checker` menggunakan Docker Compose. Fokusnya adalah membuat telemetry yang sudah dipasang di aplikasi dapat langsung diamati melalui OpenTelemetry Collector, Prometheus, Tempo, dan Grafana.
+Dokumen ini menjelaskan cara menjalankan stack observability lokal untuk `Trilingual Checker` menggunakan Docker Compose. Fokusnya adalah membuat telemetry dan log yang sudah dipasang di aplikasi dapat langsung diamati melalui OpenTelemetry Collector, Prometheus, Tempo, Loki, Promtail, dan Grafana.
 
 ## 1. Komponen
 
@@ -14,16 +14,26 @@ Stack lokal ini terdiri dari:
   - melakukan scrape ke metrics endpoint milik collector
 - `Tempo`
   - menyimpan trace OpenTelemetry
+- `Loki`
+  - menyimpan log aplikasi yang dikirim dari Promtail
+- `Promtail`
+  - membaca file log Serilog dari host lalu mengirimkannya ke Loki
 - `Grafana`
-  - menampilkan datasource Prometheus dan Tempo yang sudah diprovision otomatis
+  - menampilkan datasource Prometheus, Tempo, dan Loki yang sudah diprovision otomatis
+  - memuat dashboard observability awal secara otomatis
 
 ## 2. File Yang Ditambahkan
 
 - `docker-compose.observability.yml`
 - `ops/observability/otel-collector-config.yaml`
 - `ops/observability/prometheus.yml`
+- `ops/observability/prometheus-alerts.yml`
 - `ops/observability/tempo.yaml`
+- `ops/observability/loki-config.yaml`
+- `ops/observability/promtail-config.yaml`
 - `ops/observability/grafana/provisioning/datasources/datasources.yml`
+- `ops/observability/grafana/provisioning/dashboards/dashboards.yml`
+- `ops/observability/grafana/provisioning/dashboards/json/trilingual-checker-overview.json`
 
 ## 3. Prasyarat
 
@@ -32,6 +42,7 @@ Stack lokal ini terdiri dari:
   - `3000` untuk Grafana
   - `9090` untuk Prometheus
   - `3200` untuk Tempo
+- `3100` untuk Loki
   - `4317` untuk OTLP gRPC
   - `4318` untuk OTLP HTTP
   - `9464` untuk Prometheus exporter dari collector
@@ -114,6 +125,11 @@ Datasource Grafana diprovision otomatis:
 
 - `Prometheus`
 - `Tempo`
+- `Loki`
+
+Dashboard yang diprovision otomatis:
+
+- `Trilingual Checker Overview`
 
 ## 8. Verifikasi Dasar
 
@@ -158,14 +174,43 @@ Trace internal job memakai source:
 
 - `TrilingualChecker.JobManager`
 
+### 8.5 Verifikasi Logs
+
+Pastikan aplikasi menghasilkan file log Serilog:
+
+- `src/TrilingualChecker.Web/logs/trilingual-checker-*.ndjson`
+
+Lalu cek:
+
+```bash
+docker compose -f docker-compose.observability.yml logs promtail
+```
+
+Di Grafana:
+
+1. buka dashboard `Trilingual Checker Overview`
+2. lihat panel `Application Logs`
+3. atau buka Explore dan pilih datasource `Loki`
+
+### 8.6 Verifikasi Alert Rules
+
+Di Prometheus:
+
+- buka `http://localhost:9090/rules`
+- pastikan grup `trilingual-checker-alerts` muncul
+
+Alert baseline yang disediakan:
+
+- `TrilingualCheckerJobFailuresDetected`
+- `TrilingualCheckerJobRunningTooLong`
+- `TrilingualCheckerNoRecentCompletions`
+
 ## 9. Catatan Penting
 
 - Endpoint `/metrics` pada aplikasi tetap disediakan sebagai snapshot JSON ringan untuk inspeksi cepat.
-- Stack Docker ini berfokus pada metrics dan traces.
-- Log aplikasi sudah distrukturkan dengan Serilog, tetapi belum dikirim ke backend log terpisah seperti Loki.
-- Jika nanti ingin menambahkan log aggregation, langkah natural berikutnya adalah:
-  - tambah `Loki`
-  - tambah agen pengirim log seperti `Promtail`, `Grafana Alloy`, atau collector pipeline untuk log
+- Stack Docker ini sekarang mencakup metrics, traces, dan log aggregation dasar.
+- Log dikirim melalui file sink Serilog ke folder `src/TrilingualChecker.Web/logs`, lalu dibaca Promtail dan dikirim ke Loki.
+- Untuk environment production, pertimbangkan memindahkan log shipping ke agent yang lebih terkontrol seperti `Grafana Alloy` atau pipeline log collector terpusat.
 
 ## 10. Troubleshooting
 
@@ -187,11 +232,18 @@ Trace internal job memakai source:
 - cek log `tempo`
 - pastikan endpoint OTLP aplikasi tidak kosong
 
+### Log belum muncul di Loki/Grafana
+
+- pastikan folder `src/TrilingualChecker.Web/logs` berisi file `.ndjson`
+- cek `docker compose -f docker-compose.observability.yml logs promtail`
+- cek datasource `Loki` di Grafana
+- pastikan query Loki memakai label `job="trilingual-checker"`
+
 ## 11. Langkah Berikutnya
 
 Setelah stack ini stabil, peningkatan yang disarankan:
 
-- tambah dashboard Grafana terprovision otomatis
-- tambah alerting rules untuk failure rate dan job duration
-- tambah backend log seperti Loki
-- siapkan contoh `OpenTelemetry Collector` untuk environment production
+- tambah alertmanager atau Grafana contact points untuk notifikasi nyata
+- tambahkan dashboard yang lebih detail untuk health, HTTP latency, dan Graph dependency behavior
+- siapkan contoh `OpenTelemetry Collector` dan `Grafana Alloy` untuk environment production
+- tambahkan retention policy dan backup strategy untuk Tempo, Loki, dan Prometheus

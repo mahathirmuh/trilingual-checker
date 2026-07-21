@@ -1,0 +1,32 @@
+groups:
+  - name: trilingual-checker-alerts
+    rules:
+      - alert: TrilingualCheckerJobFailuresDetected
+        expr: increase(trilingual_checker_jobs_failed_total[15m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: trilingual-checker
+        annotations:
+          summary: "Terdeteksi job gagal pada Trilingual Checker"
+          description: "Minimal satu job gagal dalam 15 menit terakhir."
+
+      - alert: TrilingualCheckerJobRunningTooLong
+        expr: max_over_time(trilingual_checker_jobs_last_duration_ms[30m]) > 600000
+        for: 10m
+        labels:
+          severity: warning
+          service: trilingual-checker
+        annotations:
+          summary: "Durasi job Trilingual Checker terlalu lama"
+          description: "Ada job dengan durasi terakhir lebih dari 10 menit."
+
+      - alert: TrilingualCheckerNoRecentCompletions
+        expr: increase(trilingual_checker_jobs_completed_total[24h]) == 0
+        for: 30m
+        labels:
+          severity: info
+          service: trilingual-checker
+        annotations:
+          summary: "Tidak ada job selesai dalam 24 jam terakhir"
+          description: "Periksa apakah sistem memang idle atau ada masalah operasional."
