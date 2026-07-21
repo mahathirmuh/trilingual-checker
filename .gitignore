@@ -1,0 +1,15 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Local secrets / output — never commit
+secrets.json
+*.received.*
+Masterlist*.xlsx
+changes-report*.csv
+
+# OS
+Thumbs.db
+.DS_Store

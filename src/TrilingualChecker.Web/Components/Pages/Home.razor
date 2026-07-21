@@ -1,0 +1,92 @@
+@page "/"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject JobManager Job
+
+<PageTitle>Trilingual Checker</PageTitle>
+
+<h1>Connect &amp; Process</h1>
+<p class="text-muted">Reads the masterlist and documents directly from SharePoint/OneDrive (Microsoft Graph, app-only). Output is downloaded locally — the source is never modified.</p>
+
+@if (!Job.IsConfigured)
+{
+    <div class="alert alert-warning">
+        <strong>SharePoint not configured.</strong>
+        Set <code>SharePoint:TenantId</code>, <code>ClientId</code>, <code>ClientSecret</code>, <code>DriveId</code>,
+        <code>MasterlistItemId</code> and <code>DocumentFolderItemId</code> via user-secrets or environment variables
+        (app registration with application permission <code>Sites.Read.All</code>). See the README.
+    </div>
+}
+else
+{
+    <div class="alert alert-success py-2">
+        Connected configuration: drive <code>@Short(Job.Options.DriveId)</code>, sheet <code>@Job.Options.MasterlistSheet</code>,
+        NTextCat refiner: <strong>@(string.IsNullOrWhiteSpace(Job.Options.NTextCatProfilePath) ? "off" : "on")</strong>.
+    </div>
+}
+
+<div class="d-flex gap-2 my-3">
+    <button class="btn btn-primary" disabled="@(!Job.CanStart)" @onclick="() => Job.Start()">Start processing</button>
+    @if (Job.State == JobState.Running)
+    {
+        <button class="btn btn-outline-danger" @onclick="() => Job.Cancel()">Cancel</button>
+    }
+    @if (Job.State == JobState.Completed)
+    {
+        <a class="btn btn-success" href="review">Review results →</a>
+    }
+</div>
+
+@if (Job.State == JobState.Running && Job.Progress is { } p)
+{
+    var pct = p.Total > 0 ? (int)(100.0 * p.Done / p.Total) : 0;
+    <div class="mb-2"><strong>@p.Phase</strong> — @p.Done / @p.Total @(p.Current is null ? "" : $"({p.Current})")</div>
+    <div class="progress" style="height: 1.4rem;">
+        <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+             style="width:@(pct)%">@pct%</div>
+    </div>
+}
+
+@if (Job.State == JobState.Failed)
+{
+    <div class="alert alert-danger"><strong>Failed:</strong> @Job.Error</div>
+}
+@if (Job.State == JobState.Canceled)
+{
+    <div class="alert alert-secondary">Canceled.</div>
+}
+
+@if (Job.State == JobState.Completed && Job.Summary is { } s)
+{
+    <h3 class="mt-4">Summary</h3>
+    <table class="table table-sm w-auto">
+        <tbody>
+            <tr><td>Active rows</td><td><strong>@s.ActiveCount</strong></td></tr>
+            <tr><td>Unique document numbers (version-less)</td><td>@s.UniqueBaseCount</td></tr>
+            <tr><td>Unique keys (version-aware)</td><td>@s.UniqueFullKeyCount</td></tr>
+            <tr><td>Resolved by Link</td><td>@s.ResolvedByLink</td></tr>
+            <tr><td>Matched by crawl</td><td>@s.MatchedByCrawl</td></tr>
+            <tr><td>Rows without file</td><td>@s.NoFile</td></tr>
+            <tr><td>Ambiguous</td><td>@s.Ambiguous</td></tr>
+            <tr><td>Unmatched files</td><td>@s.UnmatchedFiles.Count</td></tr>
+            <tr><td><strong>Trilingual corrections</strong></td><td><strong>@s.TrilingualCorrections</strong></td></tr>
+        </tbody>
+    </table>
+
+    @if (s.Warnings.Count > 0)
+    {
+        <details class="mt-2">
+            <summary>@s.Warnings.Count data warnings</summary>
+            <ul class="small text-muted">
+                @foreach (var w in s.Warnings.Take(200)) { <li>@w</li> }
+            </ul>
+        </details>
+    }
+}
+
+@code {
+    protected override void OnInitialized() => Job.Changed += OnChanged;
+    public void Dispose() => Job.Changed -= OnChanged;
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+    private static string Short(string s) => string.IsNullOrEmpty(s) || s.Length <= 12 ? s : s[..6] + "…" + s[^4..];
+}

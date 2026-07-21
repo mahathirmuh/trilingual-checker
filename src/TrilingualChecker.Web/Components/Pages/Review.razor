@@ -1,0 +1,114 @@
+@page "/review"
+@rendermode InteractiveServer
+@inject JobManager Job
+
+<PageTitle>Review &amp; Export</PageTitle>
+
+<h1>Review &amp; Export</h1>
+
+@if (Job.Summary is not { } s)
+{
+    <div class="alert alert-info">No completed run yet. <a href="">Start processing</a> first.</div>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 align-items-center my-3">
+        <a class="btn btn-success" href="/download/masterlist">⬇ Masterlist - Auto-filled.xlsx</a>
+        <a class="btn btn-outline-success" href="/download/report">⬇ changes-report.csv</a>
+        <div class="form-check ms-3">
+            <input class="form-check-input" type="checkbox" id="needsReview" @bind="_onlyReview" @bind:after="StateHasChanged" />
+            <label class="form-check-label" for="needsReview">Only rows needing review</label>
+        </div>
+        <span class="text-muted ms-auto">@Filtered(s).Count of @s.Documents.Count documents</span>
+    </div>
+
+    <p class="small text-muted">
+        Existing values are never overwritten — disagreements show the proposal and a CONFLICT flag.
+        Adjust a column's <em>final</em> value below; Trilingual recomputes from the final values (SPEC §8.2).
+        NEEDS_OCR / errors are flagged, never written as NO.
+    </p>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Document</th>
+                    <th>Match</th>
+                    <th>Extraction</th>
+                    <th>INDONESIA</th>
+                    <th>INGGRIS</th>
+                    <th>CHINA</th>
+                    <th>Trilingual</th>
+                    <th>Flags</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var d in Filtered(s))
+                {
+                    <tr class="@(d.NeedsReview ? "table-warning" : null)">
+                        <td><code>@d.DocumentNumber</code><br /><span class="small text-muted">row @d.RowNumber</span></td>
+                        <td>@d.MatchStatus</td>
+                        <td>@d.Extraction</td>
+                        @ColumnCell(d, d.Indonesia)
+                        @ColumnCell(d, d.Inggris)
+                        @ColumnCell(d, d.China)
+                        <td>@TriBadge(d.Trilingual) @(d.TrilingualCorrected ? Corrected() : null)</td>
+                        <td class="small">@string.Join("; ", d.Flags.Select(f => f.Type).Distinct())</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private bool _onlyReview;
+
+    private List<DocumentResult> Filtered(ProcessingSummary s) =>
+        (_onlyReview ? s.Documents.Where(d => d.NeedsReview) : s.Documents)
+            .OrderBy(d => d.DocumentNumber).ToList();
+
+    private RenderFragment ColumnCell(DocumentResult doc, LangColumn col) => __builder =>
+    {
+        <td>
+            <div class="small text-muted">
+                old: @(col.Old == LangValue.Blank ? "—" : col.Old.ToCell())
+                · det: @col.Detected
+                · @col.SharePercent%
+                @if (col.Conflict) { <span class="badge bg-danger">conflict</span> }
+            </div>
+            <select class="form-select form-select-sm" style="min-width:8rem"
+                    value="@col.Final" @onchange="e => SetFinal(doc, col, e.Value?.ToString())">
+                <option value="Ok">OK</option>
+                <option value="No">NO</option>
+                <option value="NeedsOcr">NEEDS_OCR</option>
+                <option value="Unknown">UNKNOWN</option>
+            </select>
+        </td>
+    };
+
+    private void SetFinal(DocumentResult doc, LangColumn col, string? value)
+    {
+        if (Enum.TryParse<ColumnState>(value, out var state))
+        {
+            col.Final = state;
+            Job.ApplyReviewEdit(doc); // recompute Trilingual from finals
+        }
+    }
+
+    private RenderFragment TriBadge(TriState t) => __builder =>
+    {
+        var (css, text) = t switch
+        {
+            TriState.Ok => ("bg-success", "OK"),
+            TriState.No => ("bg-secondary", "NO"),
+            _ => ("bg-warning text-dark", "REVIEW"),
+        };
+        <span class="badge @css">@text</span>
+    };
+
+    private RenderFragment Corrected() => __builder =>
+    {
+        <span class="badge bg-info text-dark ms-1" title="Recomputed Trilingual differs from the old flag">corrected</span>
+    };
+}

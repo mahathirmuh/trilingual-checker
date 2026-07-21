@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TrilingualChecker.Core/TrilingualChecker.Core.csproj" />
+    <Project Path="src/TrilingualChecker.Web/TrilingualChecker.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TrilingualChecker.Tests/TrilingualChecker.Tests.csproj" />
+  </Folder>
+</Solution>
