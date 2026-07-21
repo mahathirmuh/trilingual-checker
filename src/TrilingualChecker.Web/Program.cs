@@ -39,10 +39,13 @@ builder.Services.AddSingleton(sp =>
     var opt = sp.GetRequiredService<SharePointOptions>();
     return new LanguageDetector(NTextCatRefiner.TryCreate(opt.NTextCatProfilePath));
 });
+builder.Services.AddSingleton<ApplicationMetrics>();
+builder.Services.AddSingleton<SharePointConnectivityProbe>();
 builder.Services.AddSingleton<JobManager>();
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("Application is running."), tags: ["live"])
-    .AddCheck<SharePointConfigurationHealthCheck>("sharepoint_configuration", failureStatus: Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy, tags: ["ready"]);
+    .AddCheck<SharePointConfigurationHealthCheck>("sharepoint_configuration", failureStatus: Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy, tags: ["ready"])
+    .AddCheck<SharePointConnectivityHealthCheck>("sharepoint_connectivity", failureStatus: Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy, tags: ["ready"]);
 
 var app = builder.Build();
 
@@ -87,5 +90,7 @@ app.MapGet("/download/report", (JobManager jm) =>
     var csv = CsvReporter.Write(s.Documents);
     return Results.File(Encoding.UTF8.GetBytes(csv), "text/csv", "changes-report.csv");
 });
+
+app.MapGet("/metrics", (ApplicationMetrics metrics) => Results.Json(metrics.GetSnapshot()));
 
 app.Run();

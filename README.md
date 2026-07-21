@@ -70,7 +70,8 @@ downloads `Masterlist - Auto-filled.xlsx` + `changes-report.csv`.
 Observability baseline:
 
 - `GET /health/live` — liveness endpoint for host/process availability
-- `GET /health/ready` — readiness endpoint that verifies required SharePoint configuration is present
+- `GET /health/ready` — readiness endpoint that verifies required SharePoint configuration and a lightweight Microsoft Graph connectivity probe
+- `GET /metrics` — JSON metrics snapshot for job totals, last job outcome, running jobs, and processed documents
 - structured application logs are emitted under the `TrilingualChecker` logging category
 
 ## Test

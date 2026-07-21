@@ -2,6 +2,7 @@ using TrilingualChecker.Core.Detection;
 using TrilingualChecker.Core.Extraction;
 using TrilingualChecker.Core.Processing;
 using TrilingualChecker.Core.SharePoint;
+using System.Diagnostics;
 
 namespace TrilingualChecker.Web.Services;
 
@@ -20,6 +21,7 @@ public sealed class JobManager
     private readonly SharePointOptions _options;
     private readonly ILogger<JobManager> _logger;
     private readonly ILoggerFactory _loggerFactory;
+    private readonly ApplicationMetrics _metrics;
 
     private CancellationTokenSource? _cts;
     private readonly object _gate = new();
@@ -30,7 +32,8 @@ public sealed class JobManager
         LanguageDetector detector,
         SharePointOptions options,
         ILogger<JobManager> logger,
-        ILoggerFactory loggerFactory)
+        ILoggerFactory loggerFactory,
+        ApplicationMetrics metrics)
     {
         _source = source;
         _extractor = extractor;
@@ -38,6 +41,7 @@ public sealed class JobManager
         _options = options;
         _logger = logger;
         _loggerFactory = loggerFactory;
+        _metrics = metrics;
     }
 
     public JobState State { get; private set; } = JobState.Idle;
@@ -55,6 +59,7 @@ public sealed class JobManager
     public void Start()
     {
         CancellationTokenSource cts;
+        string jobId;
         lock (_gate)
         {
             if (State == JobState.Running)
@@ -74,14 +79,23 @@ public sealed class JobManager
             Error = null;
             Summary = null;
             Progress = null;
+            jobId = Guid.NewGuid().ToString("N");
         }
-        _logger.LogInformation("Job started for sheet {Sheet} on drive {DriveId}.", _options.MasterlistSheet, _options.DriveId);
+        _metrics.RecordJobStarted(jobId, _options.DriveId, _options.MasterlistSheet);
+        _logger.LogInformation("Job {JobId} started for sheet {Sheet} on drive {DriveId}.", jobId, _options.MasterlistSheet, _options.DriveId);
         Notify();
 
         var token = cts.Token; // snapshot: this run cancels via its own token, not a later _cts
         _ = Task.Run(async () =>
         {
             string? lastLoggedPhase = null;
+            var stopwatch = Stopwatch.StartNew();
+            using var scope = _logger.BeginScope(new Dictionary<string, object?>
+            {
+                ["JobId"] = jobId,
+                ["DriveId"] = _options.DriveId,
+                ["Sheet"] = _options.MasterlistSheet
+            });
             try
             {
                 var svc = new ProcessingService(
@@ -113,6 +127,7 @@ public sealed class JobManager
                 });
                 Summary = await svc.RunAsync(progress, token);
                 State = JobState.Completed;
+                _metrics.RecordJobCompleted(jobId, _options.DriveId, _options.MasterlistSheet, Summary, stopwatch.Elapsed);
                 _logger.LogInformation(
                     "Job completed. Documents: {DocumentCount}, resolved by link: {ResolvedByLink}, matched by crawl: {MatchedByCrawl}, no file: {NoFile}, ambiguous: {Ambiguous}, corrections: {Corrections}.",
                     Summary.Documents.Count,
@@ -125,12 +140,14 @@ public sealed class JobManager
             catch (OperationCanceledException)
             {
                 State = JobState.Canceled;
+                _metrics.RecordJobCanceled(jobId, _options.DriveId, _options.MasterlistSheet, stopwatch.Elapsed);
                 _logger.LogInformation("Job canceled.");
             }
             catch (Exception ex)
             {
                 Error = ex.Message;
                 State = JobState.Failed;
+                _metrics.RecordJobFailed(jobId, _options.DriveId, _options.MasterlistSheet, stopwatch.Elapsed);
                 _logger.LogError(ex, "Job failed with error: {Error}.", Error);
             }
             finally
@@ -152,6 +169,7 @@ public sealed class JobManager
     public void ApplyReviewEdit(DocumentResult doc)
     {
         ResultBuilder.RecomputeTrilingual(doc);
+        _metrics.RecordReviewEdit(doc.DocumentNumber);
         _logger.LogInformation(
             "Review edit applied for document {DocumentNumber}. Final states: ID={Indonesia}, EN={Inggris}, ZH={China}, TRI={Trilingual}.",
             doc.DocumentNumber,

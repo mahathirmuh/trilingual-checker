@@ -122,7 +122,8 @@ dotnet .\TrilingualChecker.Web.dll
 - halaman utama dapat diakses
 - HTTPS aktif
 - `GET /health/live` mengembalikan status `Healthy`
-- `GET /health/ready` mengembalikan status sehat bila konfigurasi SharePoint lengkap
+- `GET /health/ready` mengembalikan status sehat bila konfigurasi SharePoint lengkap dan probe konektivitas Graph berhasil
+- `GET /metrics` mengembalikan snapshot JSON metrik aplikasi
 - job dapat dimulai
 - progress muncul normal
 - halaman review dapat dibuka
