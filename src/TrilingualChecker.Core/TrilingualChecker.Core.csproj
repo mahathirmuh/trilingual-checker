@@ -18,7 +18,7 @@
     <!-- Override transitive vulnerable versions with patched builds.
          ImageSharp is pulled by NPOI; crypto.xml by Azure/ClosedXML/Graph dependencies. -->
     <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.10" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="2.1.12" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="4.0.0" />
   </ItemGroup>
 
 </Project>
