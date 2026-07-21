@@ -8,6 +8,7 @@ obj/
 secrets.json
 *.received.*
 Masterlist*.xlsx
+contoh.xlsx
 changes-report*.csv
 src/TrilingualChecker.Web/logs/
 
