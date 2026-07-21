@@ -133,27 +133,23 @@
 }
 
 .nav-entry-icon {
-    width: 1rem;
-    height: 1rem;
+    width: 0.42rem;
+    height: 0.42rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    background: rgba(148, 163, 184, 0.14);
-    color: #64748b;
-    font-size: 0.58rem;
-    font-weight: 800;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.38);
     flex: 0 0 auto;
 }
 
 ::deep .nav-entry.active .nav-entry-icon {
-    background: rgba(37, 99, 235, 0.14);
-    color: #1d4ed8;
+    width: 0.55rem;
+    background: rgba(37, 99, 235, 0.7);
 }
 
 .nav-entry-icon.secondary {
     background: rgba(148, 163, 184, 0.12);
-    color: #94a3b8;
 }
 
 .nav-shell.is-collapsed {
@@ -188,9 +184,8 @@
 }
 
 .nav-shell.is-collapsed .nav-entry-icon {
-    width: 1.15rem;
-    height: 1.15rem;
-    font-size: 0.62rem;
+    width: 0.5rem;
+    height: 0.5rem;
 }
 
 .nav-shortcuts {
