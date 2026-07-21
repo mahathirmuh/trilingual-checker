@@ -162,4 +162,6 @@ Untuk peningkatan berikutnya:
 - `docs/PROJECT-ANALYSIS.md`
 - `docs/IMPLEMENTATION-CHECKLIST.md`
 - `docs/TECHNICAL-BACKLOG.md`
+- `docs/OBSERVABILITY-STACK.md`
+- `docker-compose.observability.yml`
 - `src/TrilingualChecker.Web/appsettings.Production.example.json`

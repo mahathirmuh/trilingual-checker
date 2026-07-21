@@ -19,6 +19,8 @@ via Microsoft Graph (app-only)** — there is no file upload, and the source is 
   suggested execution order.
 - `docs/DEPLOYMENT.md` — baseline deployment guide, release artifact usage, production config,
   verification, and rollback notes.
+- `docs/OBSERVABILITY-STACK.md` — local Docker-based observability stack with OpenTelemetry
+  Collector, Prometheus, Tempo, Grafana, and runbook steps.
 - `src/TrilingualChecker.Web/appsettings.Production.example.json` — non-secret production
   configuration template.
 
@@ -75,6 +77,7 @@ Observability baseline:
 - Serilog is configured as the primary logging pipeline; production can emit compact JSON logs to stdout
 - OpenTelemetry metrics and traces are instrumented for ASP.NET Core, outgoing HTTP calls, runtime metrics, and internal job processing
 - set `OpenTelemetry:OtlpEndpoint` to export telemetry to an OTLP collector such as Grafana Alloy or OpenTelemetry Collector
+- for a local ready-made stack, run `docker compose -f docker-compose.observability.yml up -d`
 
 ## Test
 
