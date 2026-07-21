@@ -1,0 +1,212 @@
+@page "/status"
+@rendermode InteractiveServer
+@inject JobManager Job
+@inject ApplicationMetrics Metrics
+
+<PageTitle>System Status</PageTitle>
+
+@{
+    var snapshot = Metrics.GetSnapshot();
+}
+
+<div class="page-surface">
+    <section class="workspace-header">
+        <div>
+            <p class="section-kicker">System Status</p>
+            <h2 class="section-title">Operational visibility for the current application instance.</h2>
+            <p class="section-lead">Cek readiness, runtime state, metrics, dan endpoint operasional tanpa keluar dari workspace.</p>
+        </div>
+
+        <div class="workspace-header-actions">
+            <a class="btn btn-outline-secondary" href="/">Back to dashboard</a>
+            <a class="btn btn-outline-secondary" href="review">Open review</a>
+        </div>
+    </section>
+
+    <section class="summary-grid summary-grid-tight">
+        <div class="stat-panel">
+            <span class="stat-label">Configuration</span>
+            <span class="stat-value stat-value-compact">@(Job.IsConfigured ? "Ready" : "Pending")</span>
+            <span class="stat-help">Status koneksi SharePoint untuk instance aktif.</span>
+        </div>
+        <div class="stat-panel">
+            <span class="stat-label">Current state</span>
+            <span class="stat-value stat-value-compact">@Job.State</span>
+            <span class="stat-help">Lifecycle state dari job yang sedang aktif atau terakhir berjalan.</span>
+        </div>
+        <div class="stat-panel">
+            <span class="stat-label">Running jobs</span>
+            <span class="stat-value">@snapshot.RunningJobs</span>
+            <span class="stat-help">Jumlah job yang masih berjalan di memory instance ini.</span>
+        </div>
+        <div class="stat-panel">
+            <span class="stat-label">Last duration</span>
+            <span class="stat-value stat-value-compact">@FormatDuration(snapshot.LastJobDurationMs)</span>
+            <span class="stat-help">Durasi job terakhir yang tercatat pada runtime sekarang.</span>
+        </div>
+    </section>
+
+    <section class="status-grid mt-4">
+        <div class="content-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Readiness</p>
+                    <h3 class="h4 mb-1">Configuration snapshot</h3>
+                    <p class="panel-copy mb-0">Ringkasan konfigurasi yang dipakai oleh app instance yang sedang aktif.</p>
+                </div>
+                <span class="pill @(Job.IsConfigured ? "success" : "warning")">@(Job.IsConfigured ? "Configured" : "Needs setup")</span>
+            </div>
+            <dl class="detail-list">
+                <div class="detail-row"><span>SharePoint configured</span><strong>@(Job.IsConfigured ? "Yes" : "No")</strong></div>
+                <div class="detail-row"><span>Drive</span><strong>@(Job.IsConfigured ? Short(Job.Options.DriveId) : "--")</strong></div>
+                <div class="detail-row"><span>Masterlist sheet</span><strong>@(Job.IsConfigured ? Job.Options.MasterlistSheet : "--")</strong></div>
+                <div class="detail-row"><span>NTextCat refiner</span><strong>@(string.IsNullOrWhiteSpace(Job.Options.NTextCatProfilePath) ? "Off" : "On")</strong></div>
+            </dl>
+        </div>
+
+        <div class="content-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Current Job</p>
+                    <h3 class="h4 mb-1">Runtime state</h3>
+                    <p class="panel-copy mb-0">Pantau state job terbaru, identitas job, dan waktu proses terakhir.</p>
+                </div>
+                <span class="pill @RuntimePillClass">@RuntimePillText</span>
+            </div>
+            <dl class="detail-list">
+                <div class="detail-row"><span>State</span><strong>@Job.State</strong></div>
+                <div class="detail-row"><span>Last job state</span><strong>@snapshot.LastJobState</strong></div>
+                <div class="detail-row"><span>Last job id</span><strong>@(snapshot.LastJobId ?? "--")</strong></div>
+                <div class="detail-row"><span>Last duration</span><strong>@FormatDuration(snapshot.LastJobDurationMs)</strong></div>
+            </dl>
+        </div>
+
+        <div class="content-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Endpoints</p>
+                    <h3 class="h4 mb-1">Quick access</h3>
+                    <p class="panel-copy mb-0">Buka endpoint health dan metrics langsung untuk kebutuhan debug atau monitoring.</p>
+                </div>
+            </div>
+            <div class="endpoint-list">
+                <div class="endpoint-card">
+                    <strong>Liveness health</strong>
+                    <p>Returns whether the host process is alive.</p>
+                    <a href="/health/live" target="_blank" rel="noreferrer">Open /health/live</a>
+                </div>
+                <div class="endpoint-card">
+                    <strong>Readiness health</strong>
+                    <p>Returns configuration and connectivity readiness.</p>
+                    <a href="/health/ready" target="_blank" rel="noreferrer">Open /health/ready</a>
+                </div>
+                <div class="endpoint-card">
+                    <strong>Metrics JSON</strong>
+                    <p>Shows the lightweight application metrics snapshot.</p>
+                    <a href="/metrics" target="_blank" rel="noreferrer">Open /metrics</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="summary-grid mt-4">
+        <div class="stat-panel">
+            <span class="stat-label">Jobs started</span>
+            <span class="stat-value">@snapshot.JobsStarted</span>
+            <span class="stat-help">Total processing run yang dimulai sejak app instance aktif.</span>
+        </div>
+        <div class="stat-panel">
+            <span class="stat-label">Jobs completed</span>
+            <span class="stat-value">@snapshot.JobsCompleted</span>
+            <span class="stat-help">Job yang selesai sukses dan siap masuk ke review.</span>
+        </div>
+        <div class="stat-panel">
+            <span class="stat-label">Jobs failed</span>
+            <span class="stat-value">@snapshot.JobsFailed</span>
+            <span class="stat-help">Job yang berakhir gagal karena exception atau error blocking.</span>
+        </div>
+        <div class="stat-panel">
+            <span class="stat-label">Documents processed</span>
+            <span class="stat-value">@snapshot.DocumentsProcessed</span>
+            <span class="stat-help">Jumlah dokumen yang telah diproses pada runtime saat ini.</span>
+        </div>
+    </section>
+
+    <section class="insight-grid mt-4">
+        <div class="content-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Review Activity</p>
+                    <h3 class="h4 mb-1">Operator actions</h3>
+                    <p class="panel-copy mb-0">Counter aktivitas operator yang tercatat di memory pada instance aktif.</p>
+                </div>
+            </div>
+            <dl class="detail-list">
+                <div class="detail-row"><span>Review edits</span><strong>@snapshot.ReviewEdits</strong></div>
+                <div class="detail-row"><span>Trilingual corrections</span><strong>@snapshot.TrilingualCorrections</strong></div>
+                <div class="detail-row"><span>Running jobs</span><strong>@snapshot.RunningJobs</strong></div>
+                <div class="detail-row"><span>Last started</span><strong>@FormatTimestamp(snapshot.LastJobStartedAtUtc)</strong></div>
+                <div class="detail-row"><span>Last completed</span><strong>@FormatTimestamp(snapshot.LastJobCompletedAtUtc)</strong></div>
+            </dl>
+        </div>
+
+        <div class="content-panel">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Operational Checklist</p>
+                    <h3 class="h4 mb-1">Suggested checks</h3>
+                    <p class="panel-copy mb-0">Checklist singkat untuk deployment, observability, dan tindak lanjut setelah batch selesai.</p>
+                </div>
+            </div>
+            <div class="check-list">
+                <div class="check-item">
+                    <strong>Health verification</strong>
+                    <p>Cek live dan readiness endpoint sebelum deploy atau saat troubleshooting.</p>
+                </div>
+                <div class="check-item">
+                    <strong>Metrics and logs</strong>
+                    <p>Hubungkan OTLP, Prometheus, Grafana, dan Loki untuk memantau trend runtime dan structured log.</p>
+                </div>
+                <div class="check-item">
+                    <strong>Review backlog</strong>
+                    <p>Buka halaman review setelah batch selesai untuk validasi row yang ter-flag sebelum export.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    private static string Short(string s) => string.IsNullOrEmpty(s) || s.Length <= 12 ? s : s[..6] + "…" + s[^4..];
+
+    private static string FormatDuration(double durationMs)
+    {
+        if (durationMs <= 0)
+        {
+            return "--";
+        }
+
+        return TimeSpan.FromMilliseconds(durationMs).ToString(@"hh\:mm\:ss");
+    }
+
+    private static string FormatTimestamp(DateTimeOffset? value) =>
+        value is null ? "--" : value.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+
+    private string RuntimePillClass => Job.State switch
+    {
+        JobState.Completed => "success",
+        JobState.Failed => "danger",
+        JobState.Canceled => "warning",
+        JobState.Running => "success",
+        _ => string.Empty
+    };
+
+    private string RuntimePillText => Job.State switch
+    {
+        JobState.Completed => "Ready to review",
+        JobState.Failed => "Action needed",
+        JobState.Canceled => "Canceled",
+        JobState.Running => "Processing",
+        _ => "Waiting"
+    };
+}

@@ -1,23 +1,52 @@
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">Trilingual Checker</a>
+<div class="nav-shell">
+    <div class="nav-brand">
+        <a class="brand-link" href="">
+            <span class="brand-mark">TC</span>
+            <span>
+                <strong>Trilingual Checker</strong>
+                <small>Workspace</small>
+            </span>
+        </a>
     </div>
-</div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
-
-<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Connect &amp; Process
+    <div class="nav-section">
+        <p class="nav-section-label">Menu Utama</p>
+        <nav class="nav-list">
+            <NavLink class="nav-entry light" href="" Match="NavLinkMatch.All" style="text-decoration:none;">
+                <span class="nav-entry-icon">D</span>
+                <span>
+                    <strong>Dashboard</strong>
+                </span>
             </NavLink>
-        </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="review">
-                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Review &amp; Export
+            <NavLink class="nav-entry light" href="masterlist" style="text-decoration:none;">
+                <span class="nav-entry-icon">M</span>
+                <span>
+                    <strong>Masterlist</strong>
+                </span>
             </NavLink>
-        </div>
-    </nav>
+
+            <NavLink class="nav-entry light" href="upload-check" style="text-decoration:none;">
+                <span class="nav-entry-icon">U</span>
+                <span>
+                    <strong>Upload</strong>
+                </span>
+            </NavLink>
+
+            <NavLink class="nav-entry light" href="review" style="text-decoration:none;">
+                <span class="nav-entry-icon">R</span>
+                <span>
+                    <strong>Review</strong>
+                </span>
+            </NavLink>
+
+            <NavLink class="nav-entry light" href="status" style="text-decoration:none;">
+                <span class="nav-entry-icon">S</span>
+                <span>
+                    <strong>Status</strong>
+                </span>
+            </NavLink>
+        </nav>
+    </div>
+
 </div>

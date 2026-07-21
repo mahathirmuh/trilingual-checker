@@ -1,23 +1,95 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@inject JobManager Job
+@inject NavigationManager Navigation
 
-<div class="page">
-    <div class="sidebar">
+<div class="app-shell">
+    <aside class="app-sidebar">
         <NavMenu />
-    </div>
+    </aside>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
+    <div class="app-main">
+        <header class="app-header">
+            <div class="app-header-copy">
+                <div class="app-breadcrumb">
+                    <span class="app-breadcrumb-item">Workspace</span>
+                    <span class="app-breadcrumb-separator">/</span>
+                    <span class="app-breadcrumb-item current">@CurrentPageLabel</span>
+                </div>
+                <div class="app-title-row">
+                    <h1 class="app-title">Trilingual Checker</h1>
+                    <span class="app-page-chip">@CurrentPageLabel</span>
+                </div>
+                <p class="app-subtitle">Source data, upload check, review, and status in one workspace.</p>
+            </div>
 
-        <article class="content px-4">
+            <div class="app-header-meta">
+                <div class="app-status-chip @StatusClass(Job.State)">
+                    <span class="status-dot"></span>
+                    <span>@StatusText(Job.State)</span>
+                </div>
+                <span class="header-org-chip">PT. MTI</span>
+                <div class="header-user-card">
+                    <span class="header-user-avatar">TC</span>
+                    <div>
+                        <strong>Operator</strong>
+                        <small>workflow</small>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-content">
             @Body
-        </article>
-    </main>
+        </main>
+    </div>
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+    <span class="dismiss">x</span>
 </div>
+
+@code {
+    private static string StatusClass(JobState state) => state switch
+    {
+        JobState.Running => "is-running",
+        JobState.Completed => "is-completed",
+        JobState.Failed => "is-failed",
+        JobState.Canceled => "is-canceled",
+        _ => "is-idle"
+    };
+
+    private static string StatusText(JobState state) => state switch
+    {
+        JobState.Running => "Processing active",
+        JobState.Completed => "Ready to review",
+        JobState.Failed => "Attention needed",
+        JobState.Canceled => "Run canceled",
+        _ => "Waiting for run"
+    };
+
+    private string RelativePath => Navigation.ToBaseRelativePath(Navigation.Uri).Trim('/');
+
+    private bool IsDashboardPage => string.IsNullOrWhiteSpace(RelativePath);
+
+    private bool IsMasterlistPage => RelativePath.Equals("masterlist", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsUploadCheckPage => RelativePath.Equals("upload-check", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsReviewPage => RelativePath.Equals("review", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsStatusPage => RelativePath.Equals("status", StringComparison.OrdinalIgnoreCase);
+
+    private string CurrentPageLabel => IsDashboardPage
+        ? "Dashboard"
+        : IsMasterlistPage
+            ? "Masterlist"
+            : IsUploadCheckPage
+                ? "Upload Check"
+            : IsReviewPage
+            ? "Review"
+            : IsStatusPage
+                ? "Status"
+                : "Workspace";
+}

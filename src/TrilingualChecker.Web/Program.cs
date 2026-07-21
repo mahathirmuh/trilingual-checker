@@ -70,6 +70,8 @@ builder.Services.AddSingleton(sp =>
 });
 builder.Services.AddSingleton<ApplicationMetrics>();
 builder.Services.AddSingleton<SharePointConnectivityProbe>();
+builder.Services.AddSingleton<WorkbookPreviewService>();
+builder.Services.AddScoped<UploadCheckAnalysisService>();
 builder.Services.AddSingleton<JobManager>();
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService(serviceName: serviceName, serviceVersion: serviceVersion))

@@ -4,80 +4,254 @@
 
 <PageTitle>Review &amp; Export</PageTitle>
 
-<h1>Review &amp; Export</h1>
-
-@if (Job.Summary is not { } s)
-{
-    <div class="alert alert-info">No completed run yet. <a href="">Start processing</a> first.</div>
-}
-else
-{
-    <div class="d-flex flex-wrap gap-2 align-items-center my-3">
-        <a class="btn btn-success" href="/download/masterlist">⬇ Masterlist - Auto-filled.xlsx</a>
-        <a class="btn btn-outline-success" href="/download/report">⬇ changes-report.csv</a>
-        <div class="form-check ms-3">
-            <input class="form-check-input" type="checkbox" id="needsReview" @bind="_onlyReview" @bind:after="StateHasChanged" />
-            <label class="form-check-label" for="needsReview">Only rows needing review</label>
+<div class="page-surface">
+    <section class="workspace-header">
+        <div>
+            <p class="section-kicker">Review Workspace</p>
+            <h2 class="section-title">Validate proposed language flags before export.</h2>
+            <p class="section-lead">Gunakan halaman ini untuk verifikasi hasil deteksi, cek konflik, dan tetapkan final state per kolom sebelum export.</p>
         </div>
-        <span class="text-muted ms-auto">@Filtered(s).Count of @s.Documents.Count documents</span>
-    </div>
 
-    <p class="small text-muted">
-        Existing values are never overwritten — disagreements show the proposal and a CONFLICT flag.
-        Adjust a column's <em>final</em> value below; Trilingual recomputes from the final values (SPEC §8.2).
-        NEEDS_OCR / errors are flagged, never written as NO.
-    </p>
+        <div class="workspace-header-actions">
+            <a class="btn btn-outline-secondary" href="/">Back to dashboard</a>
+            <a class="btn btn-outline-secondary" href="masterlist">Open masterlist</a>
+        </div>
+    </section>
 
-    <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle">
-            <thead class="table-light">
-                <tr>
-                    <th>Document</th>
-                    <th>Match</th>
-                    <th>Extraction</th>
-                    <th>INDONESIA</th>
-                    <th>INGGRIS</th>
-                    <th>CHINA</th>
-                    <th>Trilingual</th>
-                    <th>Flags</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var d in Filtered(s))
-                {
-                    <tr class="@(d.NeedsReview ? "table-warning" : null)">
-                        <td><code>@d.DocumentNumber</code><br /><span class="small text-muted">row @d.RowNumber</span></td>
-                        <td>@d.MatchStatus</td>
-                        <td>@d.Extraction</td>
-                        @ColumnCell(d, d.Indonesia)
-                        @ColumnCell(d, d.Inggris)
-                        @ColumnCell(d, d.China)
-                        <td>@TriBadge(d.Trilingual) @(d.TrilingualCorrected ? Corrected() : null)</td>
-                        <td class="small">@string.Join("; ", d.Flags.Select(f => f.Type).Distinct())</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+    @if (Job.Summary is not { } s)
+    {
+        <section class="content-panel mt-4">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">No Review Data</p>
+                    <h3 class="h4 mb-1">Belum ada hasil processing yang bisa direview.</h3>
+                    <p class="panel-copy mb-0">Jalankan processing dari dashboard lebih dulu, lalu kembali ke halaman ini untuk review dan export.</p>
+                </div>
+                <div class="toolbar-actions">
+                    <a class="btn btn-primary" href="">Go to dashboard</a>
+                    <a class="btn btn-outline-secondary" href="status">Open status</a>
+                </div>
+            </div>
+
+            <div class="summary-grid summary-grid-compact">
+                <div class="stat-panel">
+                    <span class="stat-label">Job state</span>
+                    <span class="stat-value stat-value-compact">@Job.State</span>
+                    <span class="stat-help">Status job saat ini untuk app instance aktif.</span>
+                </div>
+                <div class="stat-panel">
+                    <span class="stat-label">Configuration</span>
+                    <span class="stat-value stat-value-compact">@(Job.IsConfigured ? "Ready" : "Pending")</span>
+                    <span class="stat-help">Koneksi SharePoint harus siap sebelum review bisa dibuka.</span>
+                </div>
+                <div class="stat-panel">
+                    <span class="stat-label">Review data</span>
+                    <span class="stat-value stat-value-compact">Locked</span>
+                    <span class="stat-help">Hasil review terbuka setelah batch selesai dengan sukses.</span>
+                </div>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="summary-grid summary-grid-tight">
+            <div class="stat-panel">
+                <span class="stat-label">Visible rows</span>
+                <span class="stat-value">@Filtered(s).Count</span>
+                <span class="stat-help">Rows matching the current queue filter.</span>
+            </div>
+            <div class="stat-panel">
+                <span class="stat-label">Need review</span>
+                <span class="stat-value">@s.Documents.Count(d => d.NeedsReview)</span>
+                <span class="stat-help">Rows still requiring operator confirmation.</span>
+            </div>
+            <div class="stat-panel">
+                <span class="stat-label">Corrections</span>
+                <span class="stat-value">@s.TrilingualCorrections</span>
+                <span class="stat-help">Rows where the final trilingual state changed.</span>
+            </div>
+            <div class="stat-panel">
+                <span class="stat-label">Warnings</span>
+                <span class="stat-value">@s.Warnings.Count</span>
+                <span class="stat-help">Processing and data quality signals from the last run.</span>
+            </div>
+        </section>
+
+        <section class="review-toolbar mt-4">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Review Controls</p>
+                    <h3 class="h4 mb-1">Filter, export, and inspect result rows</h3>
+                    <p class="panel-copy mb-0">Work from a compact queue view before exporting the corrected outputs.</p>
+                </div>
+                <div class="toolbar-actions">
+                    <a class="btn btn-success" href="/download/masterlist">Download masterlist</a>
+                    <a class="btn btn-outline-success" href="/download/report">Download CSV report</a>
+                    <a class="btn btn-outline-secondary" href="status">Open status</a>
+                </div>
+            </div>
+
+            <div class="queue-tabs">
+                <button class="@QueueTabClass(ReviewViewMode.All)" @onclick="() => SetView(ReviewViewMode.All)">All Rows <span>@s.Documents.Count</span></button>
+                <button class="@QueueTabClass(ReviewViewMode.NeedsReview)" @onclick="() => SetView(ReviewViewMode.NeedsReview)">Pending Review <span>@s.Documents.Count(d => d.NeedsReview)</span></button>
+                <button class="@QueueTabClass(ReviewViewMode.Conflicts)" @onclick="() => SetView(ReviewViewMode.Conflicts)">Conflicts <span>@s.Documents.Count(d => d.HasConflict)</span></button>
+                <button class="@QueueTabClass(ReviewViewMode.Attention)" @onclick="() => SetView(ReviewViewMode.Attention)">Attention <span>@s.Documents.Count(d => d.Flags.Count > 0 || d.Extraction != ExtractionStatus.Ok)</span></button>
+            </div>
+
+            <div class="review-filters">
+                <div class="filter-search">
+                    <input class="form-control" placeholder="Search document number, flags, or extraction..." @bind="_searchTerm" @bind:event="oninput" />
+                </div>
+                <select class="form-select filter-select" @bind="_sortMode">
+                    <option value="@ReviewSortMode.Document">Sort: Document</option>
+                    <option value="@ReviewSortMode.Match">Sort: Match</option>
+                    <option value="@ReviewSortMode.Extraction">Sort: Extraction</option>
+                    <option value="@ReviewSortMode.Trilingual">Sort: Trilingual</option>
+                </select>
+                <select class="form-select filter-select filter-select-limit" @bind="_rowLimit">
+                    <option value="25">25 rows</option>
+                    <option value="50">50 rows</option>
+                    <option value="100">100 rows</option>
+                    <option value="200">200 rows</option>
+                </select>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="needsReview" @bind="_onlyReview" @bind:after="StateHasChanged" />
+                    <label class="form-check-label" for="needsReview">Only rows needing review</label>
+                </div>
+                <span class="pill">@Filtered(s).Count visible</span>
+                <span class="pill warning">@s.Documents.Count(d => d.NeedsReview) require attention</span>
+            </div>
+        </section>
+
+        <section class="content-panel mt-4">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Document Matrix</p>
+                    <h3 class="h4 mb-1">Review table</h3>
+                    <p class="panel-copy mb-0">Inspect detected language signals, confirm final states per column, and resolve flagged rows before export.</p>
+                </div>
+            </div>
+            <div class="table-responsive source-table-wrap">
+                <table class="soft-table soft-table-compact align-middle">
+                    <thead>
+                        <tr>
+                            <th class="sticky-col sticky-col-review">Document</th>
+                            <th>Match</th>
+                            <th>Extraction</th>
+                            <th>INDONESIA</th>
+                            <th>INGGRIS</th>
+                            <th>CHINA</th>
+                            <th>Trilingual</th>
+                            <th>Flags</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Filtered(s))
+                        {
+                            <tr class="@(d.NeedsReview ? "needs-review" : null)">
+                                <td class="sticky-col sticky-col-review">
+                                    <div class="cell-stack">
+                                        <strong><code>@d.DocumentNumber</code></strong>
+                                        <small>Row @d.RowNumber</small>
+                                        @if (d.NeedsReview)
+                                        {
+                                            <span class="pill warning">Needs review</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>@ReviewPill(d.MatchStatus.ToString(), d.MatchStatus == MatchStatus.Ambiguous ? "warning" : d.MatchStatus == MatchStatus.NoFile ? "danger" : "success")</td>
+                                <td>@ReviewPill(d.Extraction.ToString(), d.Extraction == ExtractionStatus.Ok ? "success" : d.Extraction == ExtractionStatus.NeedsOcr ? "warning" : "danger")</td>
+                                @ColumnCell(d, d.Indonesia)
+                                @ColumnCell(d, d.Inggris)
+                                @ColumnCell(d, d.China)
+                                <td>@TriBadge(d.Trilingual) @(d.TrilingualCorrected ? Corrected() : null)</td>
+                                <td><div class="cell-clamp small">@(d.Flags.Count == 0 ? "No flags" : string.Join("; ", d.Flags.Select(f => f.Type).Distinct()))</div></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</div>
 
 @code {
     private bool _onlyReview;
+    private string _searchTerm = string.Empty;
+    private ReviewViewMode _viewMode = ReviewViewMode.All;
+    private ReviewSortMode _sortMode = ReviewSortMode.Document;
+    private int _rowLimit = 100;
 
-    private List<DocumentResult> Filtered(ProcessingSummary s) =>
-        (_onlyReview ? s.Documents.Where(d => d.NeedsReview) : s.Documents)
-            .OrderBy(d => d.DocumentNumber).ToList();
+    private List<DocumentResult> Filtered(ProcessingSummary s)
+    {
+        IEnumerable<DocumentResult> query = (_onlyReview ? s.Documents.Where(d => d.NeedsReview) : s.Documents)
+            .Where(MatchesViewMode)
+            .Where(MatchesSearch);
+
+        query = _sortMode switch
+        {
+            ReviewSortMode.Match => query.OrderBy(d => d.MatchStatus).ThenBy(d => d.DocumentNumber),
+            ReviewSortMode.Extraction => query.OrderBy(d => d.Extraction).ThenBy(d => d.DocumentNumber),
+            ReviewSortMode.Trilingual => query.OrderBy(d => d.Trilingual).ThenBy(d => d.DocumentNumber),
+            _ => query.OrderBy(d => d.DocumentNumber)
+        };
+
+        return query.Take(_rowLimit).ToList();
+    }
+
+    private bool MatchesViewMode(DocumentResult doc) => _viewMode switch
+    {
+        ReviewViewMode.NeedsReview => doc.NeedsReview,
+        ReviewViewMode.Conflicts => doc.HasConflict,
+        ReviewViewMode.Attention => doc.Flags.Count > 0 || doc.Extraction != ExtractionStatus.Ok,
+        _ => true
+    };
+
+    private bool MatchesSearch(DocumentResult doc)
+    {
+        if (string.IsNullOrWhiteSpace(_searchTerm))
+        {
+            return true;
+        }
+
+        var query = _searchTerm.Trim();
+        return doc.DocumentNumber.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || doc.MatchStatus.ToString().Contains(query, StringComparison.OrdinalIgnoreCase)
+            || doc.Extraction.ToString().Contains(query, StringComparison.OrdinalIgnoreCase)
+            || doc.Flags.Any(f => f.Type.Contains(query, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void SetView(ReviewViewMode mode) => _viewMode = mode;
+
+    private string QueueTabClass(ReviewViewMode mode) =>
+        _viewMode == mode ? "queue-tab active" : "queue-tab";
+
+    private RenderFragment ReviewPill(string text, string mode) => __builder =>
+    {
+        var css = mode switch
+        {
+            "success" => "pill success",
+            "warning" => "pill warning",
+            "danger" => "pill danger",
+            _ => "pill"
+        };
+
+        <span class="@css">@text</span>
+    };
 
     private RenderFragment ColumnCell(DocumentResult doc, LangColumn col) => __builder =>
     {
         <td>
-            <div class="small text-muted">
-                old: @(col.Old == LangValue.Blank ? "—" : col.Old.ToCell())
-                · det: @col.Detected
-                · @col.SharePercent%
-                @if (col.Conflict) { <span class="badge bg-danger">conflict</span> }
+            <div class="cell-stack small text-muted">
+                <span>old: @(col.Old == LangValue.Blank ? "—" : col.Old.ToCell())</span>
+                <span>det: @col.Detected</span>
+                <span>share: @col.SharePercent%</span>
+                @if (col.Conflict)
+                {
+                    <span class="pill danger">conflict</span>
+                }
             </div>
-            <select class="form-select form-select-sm" style="min-width:8rem"
+            <select class="form-select form-select-sm mt-2" style="min-width:8rem"
                     value="@col.Final" @onchange="e => SetFinal(doc, col, e.Value?.ToString())">
                 <option value="Ok">OK</option>
                 <option value="No">NO</option>
@@ -100,15 +274,31 @@ else
     {
         var (css, text) = t switch
         {
-            TriState.Ok => ("bg-success", "OK"),
-            TriState.No => ("bg-secondary", "NO"),
-            _ => ("bg-warning text-dark", "REVIEW"),
+            TriState.Ok => ("pill success", "OK"),
+            TriState.No => ("pill", "NO"),
+            _ => ("pill warning", "REVIEW"),
         };
-        <span class="badge @css">@text</span>
+        <span class="@css">@text</span>
     };
 
     private RenderFragment Corrected() => __builder =>
     {
-        <span class="badge bg-info text-dark ms-1" title="Recomputed Trilingual differs from the old flag">corrected</span>
+        <span class="pill success ms-1" title="Recomputed Trilingual differs from the old flag">corrected</span>
     };
+
+    private enum ReviewViewMode
+    {
+        All,
+        NeedsReview,
+        Conflicts,
+        Attention
+    }
+
+    private enum ReviewSortMode
+    {
+        Document,
+        Match,
+        Extraction,
+        Trilingual
+    }
 }

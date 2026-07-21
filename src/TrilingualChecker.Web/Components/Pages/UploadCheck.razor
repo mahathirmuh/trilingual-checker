@@ -1,0 +1,237 @@
+@page "/upload-check"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Components.Forms
+@inject UploadCheckAnalysisService UploadAnalysis
+
+<PageTitle>Upload Check</PageTitle>
+
+<div class="page-surface">
+    <section class="workspace-header">
+        <div>
+            <p class="section-kicker">Upload Check</p>
+            <h2 class="section-title">Upload file lalu cek apakah dokumen sudah trilingual.</h2>
+            <p class="section-lead">Halaman ini tidak bergantung ke SharePoint. File dianalisis langsung untuk mendeteksi bahasa Indonesia, Inggris, dan China.</p>
+        </div>
+
+        <div class="workspace-header-actions">
+            <a class="btn btn-outline-secondary" href="/">Kembali ke dashboard</a>
+            <a class="btn btn-outline-secondary" href="masterlist">Buka masterlist</a>
+        </div>
+    </section>
+
+    <section class="summary-grid summary-grid-tight">
+        <div class="stat-panel">
+            <span class="stat-label">File dicek</span>
+            <span class="stat-value">@_results.Count</span>
+            <span class="stat-help">Jumlah file yang sudah dianalisis pada sesi ini.</span>
+        </div>
+        <div class="stat-panel stat-panel-success">
+            <span class="stat-label">Trilingual</span>
+            <span class="stat-value">@_results.Count(r => r.IsTrilingual)</span>
+            <span class="stat-help">File yang memenuhi tiga bahasa sekaligus.</span>
+        </div>
+        <div class="stat-panel stat-panel-warning">
+            <span class="stat-label">Perlu aksi</span>
+            <span class="stat-value">@_results.Count(r => !r.IsTrilingual)</span>
+            <span class="stat-help">File yang belum trilingual atau perlu perhatian.</span>
+        </div>
+        <div class="stat-panel">
+            <span class="stat-label">Format diterima</span>
+            <span class="stat-value stat-value-compact">@string.Join(", ", UploadCheckAnalysisService.GetAcceptedExtensions())</span>
+            <span class="stat-help">Format file yang saat ini didukung checker.</span>
+        </div>
+    </section>
+
+    <section class="content-panel mt-4">
+        <div class="panel-header">
+            <div>
+                <p class="section-kicker">Upload Panel</p>
+                <h3 class="h4 mb-1">Pilih satu atau beberapa file</h3>
+                <p class="panel-copy mb-0">Maksimal ukuran file `20 MB` per file. Hasil analisis akan muncul di tabel di bawah.</p>
+            </div>
+            <div class="toolbar-actions">
+                <label class="btn btn-primary upload-button">
+                    Pilih file
+                    <InputFile class="upload-input"
+                               OnChange="HandleFilesSelected"
+                               multiple
+                               accept=".pdf,.docx,.xlsx,.xls,.doc" />
+                </label>
+                @if (_results.Count > 0)
+                {
+                    <button class="btn btn-outline-danger" @onclick="ClearResults">Bersihkan hasil</button>
+                }
+            </div>
+        </div>
+
+        <div class="review-filters">
+            <span class="pill">Max file size: 20 MB</span>
+            <span class="pill success">No SharePoint required</span>
+            <span class="pill warning">OCR diperlukan untuk scan PDF tanpa text layer</span>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="upload-message mt-3">@_message</div>
+        }
+
+        @if (_isAnalyzing)
+        {
+            <div class="upload-state mt-3">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>Menganalisis file upload...</span>
+            </div>
+        }
+    </section>
+
+    <section class="content-panel mt-4">
+        <div class="panel-header">
+            <div>
+                <p class="section-kicker">Hasil Analisis</p>
+                <h3 class="h4 mb-1">Hasil cek trilingual</h3>
+                <p class="panel-copy mb-0">Gunakan tabel ini untuk melihat file mana yang sudah trilingual, mana yang belum, dan apa alasannya.</p>
+            </div>
+        </div>
+
+        @if (_results.Count == 0)
+        {
+            <div class="empty-state">
+                <strong>Belum ada file yang dianalisis.</strong>
+                <p class="mb-0 mt-2">Upload file PDF, DOCX, XLSX, XLS, atau DOC untuk mulai mengecek status trilingual dokumen.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive source-table-wrap">
+                <table class="soft-table soft-table-compact align-middle">
+                    <thead>
+                        <tr>
+                            <th class="sticky-col">File</th>
+                            <th>Ukuran</th>
+                            <th>Extraction</th>
+                            <th>ID</th>
+                            <th>EN</th>
+                            <th>ZH</th>
+                            <th>Trilingual</th>
+                            <th>Total huruf</th>
+                            <th>Cakupan</th>
+                            <th>Catatan</th>
+                            <th>Preview</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var result in _results)
+                        {
+                            <tr>
+                                <td class="sticky-col">
+                                    <div class="cell-stack">
+                                        <strong>@result.FileName</strong>
+                                        <small>@(result.IsSupported ? "supported" : "unsupported")</small>
+                                    </div>
+                                </td>
+                                <td>@FormatSize(result.SizeBytes)</td>
+                                <td>@ExtractionBadge(result.ExtractionStatus)</td>
+                                <td>@PresenceBadge(result.IndonesiaDetected, result.IndonesiaShare)</td>
+                                <td>@PresenceBadge(result.EnglishDetected, result.EnglishShare)</td>
+                                <td>@PresenceBadge(result.ChineseDetected, result.ChineseShare)</td>
+                                <td>@TrilingualBadge(result.IsTrilingual)</td>
+                                <td>@result.TotalLetters</td>
+                                <td>
+                                    <div class="cell-stack">
+                                        <small>ID: @FormatPercent(result.IndonesiaShare)</small>
+                                        <small>EN: @FormatPercent(result.EnglishShare)</small>
+                                        <small>ZH: @FormatPercent(result.ChineseShare)</small>
+                                    </div>
+                                </td>
+                                <td><div class="cell-clamp">@result.Notes</div></td>
+                                <td><div class="cell-clamp">@result.ExtractPreview</div></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private readonly List<UploadCheckResult> _results = [];
+    private bool _isAnalyzing;
+    private string? _message;
+
+    private async Task HandleFilesSelected(InputFileChangeEventArgs e)
+    {
+        _isAnalyzing = true;
+        _message = null;
+        StateHasChanged();
+
+        var files = e.GetMultipleFiles(10);
+        var newResults = new List<UploadCheckResult>();
+
+        try
+        {
+            foreach (var file in files)
+            {
+                await using var stream = file.OpenReadStream(UploadCheckAnalysisService.MaxUploadBytes);
+                var result = await UploadAnalysis.AnalyzeAsync(stream, file.Name, file.Size);
+                newResults.Add(result);
+            }
+
+            _results.InsertRange(0, newResults);
+            _message = $"{newResults.Count} file berhasil dianalisis.";
+        }
+        catch (IOException)
+        {
+            _message = "Ukuran file melebihi batas maksimal 20 MB.";
+        }
+        catch (Exception ex)
+        {
+            _message = $"Analisis upload gagal: {ex.Message}";
+        }
+        finally
+        {
+            _isAnalyzing = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ClearResults()
+    {
+        _results.Clear();
+        _message = "Hasil analisis dibersihkan.";
+    }
+
+    private static string FormatSize(long sizeBytes)
+    {
+        const double mb = 1024d * 1024d;
+        return $"{sizeBytes / mb:0.##} MB";
+    }
+
+    private static string FormatPercent(double share) => $"{share * 100:0.#}%";
+
+    private RenderFragment PresenceBadge(bool present, double share) => __builder =>
+    {
+        var css = present ? "pill success" : "pill danger";
+        var label = present ? "Detected" : "Missing";
+        <span class="@css">@label <small>@FormatPercent(share)</small></span>
+    };
+
+    private RenderFragment TrilingualBadge(bool isTrilingual) => __builder =>
+    {
+        var css = isTrilingual ? "pill success" : "pill warning";
+        <span class="@css">@(isTrilingual ? "YES" : "NO")</span>
+    };
+
+    private RenderFragment ExtractionBadge(TrilingualChecker.Core.Detection.ExtractionStatus status) => __builder =>
+    {
+        var css = status switch
+        {
+            TrilingualChecker.Core.Detection.ExtractionStatus.Ok => "pill success",
+            TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr => "pill warning",
+            TrilingualChecker.Core.Detection.ExtractionStatus.Empty => "pill",
+            _ => "pill danger"
+        };
+
+        <span class="@css">@status</span>
+    };
+}

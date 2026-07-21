@@ -1,0 +1,271 @@
+@page "/masterlist"
+@rendermode InteractiveServer
+@inject WorkbookPreviewService PreviewService
+
+<PageTitle>Masterlist Workspace</PageTitle>
+
+@{
+    var sourcePreview = PreviewService.GetSnapshot();
+    var sourceRows = FilteredSourceRows(sourcePreview);
+}
+
+<div class="page-surface">
+    <section class="workspace-header">
+        <div>
+            <p class="section-kicker">Masterlist Workspace</p>
+            <h2 class="section-title">Tabel kerja utama dari `contoh.xlsx`.</h2>
+            <p class="section-lead">Kelola pencarian, filter, sorting, dan inspeksi kolom Excel dalam satu halaman yang fokus ke data sumber.</p>
+        </div>
+
+        <div class="workspace-header-actions">
+            <a class="btn btn-outline-secondary" href="/">Kembali ke dashboard</a>
+            <a class="btn btn-outline-secondary" href="review">Buka review</a>
+        </div>
+    </section>
+
+    @if (sourcePreview.IsAvailable)
+    {
+        <section class="summary-grid summary-grid-tight">
+            <div class="stat-panel">
+                <span class="stat-label">Workbook</span>
+                <span class="stat-value stat-value-compact">@sourcePreview.FileName</span>
+                <span class="stat-help">Sumber data preview yang sedang dipakai workspace.</span>
+            </div>
+            <div class="stat-panel">
+                <span class="stat-label">Total rows</span>
+                <span class="stat-value">@sourcePreview.TotalRows</span>
+                <span class="stat-help">Total baris data yang berhasil dibaca dari workbook.</span>
+            </div>
+            <div class="stat-panel">
+                <span class="stat-label">Linked files</span>
+                <span class="stat-value">@sourcePreview.Rows.Count(r => !string.IsNullOrWhiteSpace(r.FileUrl))</span>
+                <span class="stat-help">Baris yang punya link file SharePoint.</span>
+            </div>
+            <div class="stat-panel">
+                <span class="stat-label">Unique PIC</span>
+                <span class="stat-value">@SourceReviewerOptions.Count</span>
+                <span class="stat-help">Jumlah reviewer atau PIC yang muncul di workbook.</span>
+            </div>
+        </section>
+
+        <section class="content-panel mt-4">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Kontrol Data</p>
+                    <h3 class="h4 mb-1">Filter dan sorting masterlist</h3>
+                    <p class="panel-copy mb-0">Gunakan search, status, PIC, limit, dan mode urutan untuk menelusuri workbook lebih cepat.</p>
+                </div>
+                <div class="toolbar-actions">
+                    <span class="pill">@sourceRows.Count terlihat</span>
+                    <span class="pill warning">@sourcePreview.Rows.Count(r => string.Equals(r.ReviewStatus, "OK", StringComparison.OrdinalIgnoreCase)) OK</span>
+                    <span class="pill success">@sourcePreview.Rows.Count(r => !string.IsNullOrWhiteSpace(r.FileUrl)) tertaut</span>
+                </div>
+            </div>
+
+            <div class="review-filters">
+                <div class="filter-search">
+                    <input class="form-control" placeholder="Cari document code, title, department, reviewer..." @bind="_sourceSearchTerm" @bind:event="oninput" />
+                </div>
+                <select class="form-select filter-select" @bind="_sourceStatusFilter">
+                    <option value="">Semua status</option>
+                    @foreach (var status in SourceStatusOptions)
+                    {
+                        <option value="@status">@status</option>
+                    }
+                </select>
+                <select class="form-select filter-select" @bind="_sourceReviewerFilter">
+                    <option value="">Semua PIC</option>
+                    @foreach (var reviewer in SourceReviewerOptions)
+                    {
+                        <option value="@reviewer">@reviewer</option>
+                    }
+                </select>
+                <select class="form-select filter-select" @bind="_sortMode">
+                    <option value="@SortMode.Sequence">Urut: Nomor</option>
+                    <option value="@SortMode.DocumentCode">Urut: Document Code</option>
+                    <option value="@SortMode.Title">Urut: Judul</option>
+                    <option value="@SortMode.Department">Urut: Department</option>
+                    <option value="@SortMode.Reviewer">Urut: PIC</option>
+                    <option value="@SortMode.Status">Urut: Status</option>
+                </select>
+                <select class="form-select filter-select filter-select-limit" @bind="_sourceLimit">
+                    <option value="25">25 rows</option>
+                    <option value="50">50 rows</option>
+                    <option value="100">100 rows</option>
+                    <option value="200">200 rows</option>
+                </select>
+            </div>
+
+            <div class="table-responsive source-table-wrap mt-3">
+                <table class="soft-table soft-table-compact align-middle">
+                    <thead>
+                        <tr>
+                            <th class="sticky-col">No</th>
+                            <th class="sticky-col sticky-col-second">Document Code</th>
+                            <th>Department</th>
+                            <th>Section</th>
+                            <th>Doc Type</th>
+                            <th>Title</th>
+                            <th>File</th>
+                            <th>Note (P)</th>
+                            <th>Status (Q)</th>
+                            <th>ID (V)</th>
+                            <th>EN (W)</th>
+                            <th>CN (X)</th>
+                            <th>Tri (Y)</th>
+                            <th>Final (Z)</th>
+                            <th>PIC (AA)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in sourceRows)
+                        {
+                            <tr>
+                                <td class="sticky-col">
+                                    <div class="cell-stack">
+                                        <strong>@row.Sequence</strong>
+                                        <small>Row @row.RowNumber</small>
+                                    </div>
+                                </td>
+                                <td class="sticky-col sticky-col-second"><code class="muted-code">@row.DocumentCode</code></td>
+                                <td>@ValueOrDash(row.Department)</td>
+                                <td>@ValueOrDash(row.Section)</td>
+                                <td>
+                                    <div class="cell-stack">
+                                        <strong>@ValueOrDash(row.DocumentType)</strong>
+                                        <small>@row.Number @row.Revision</small>
+                                    </div>
+                                </td>
+                                <td><div class="cell-clamp">@ValueOrDash(row.Title)</div></td>
+                                <td>
+                                    @if (!string.IsNullOrWhiteSpace(row.FileUrl))
+                                    {
+                                        <a class="link-badge" href="@row.FileUrl" target="_blank" rel="noreferrer">Open @row.Extension</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td><div class="cell-clamp">@ValueOrDash(row.AssessmentNote)</div></td>
+                                <td>@FlagBadge(row.ReviewStatus)</td>
+                                <td>@FlagBadge(row.IndonesiaFlag)</td>
+                                <td>@FlagBadge(row.EnglishFlag)</td>
+                                <td>@FlagBadge(row.ChineseFlag)</td>
+                                <td>@FlagBadge(row.TrilingualFlag)</td>
+                                <td>@FlagBadge(row.FinalFlag)</td>
+                                <td>@ValueOrDash(row.Reviewer)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="content-panel mt-4">
+            <p class="section-kicker">Masterlist Workspace</p>
+            <h3 class="h4 mb-1">Preview workbook belum tersedia</h3>
+            <p class="panel-copy mb-0">@sourcePreview.Message</p>
+        </section>
+    }
+</div>
+
+@code {
+    private string _sourceSearchTerm = string.Empty;
+    private string _sourceStatusFilter = string.Empty;
+    private string _sourceReviewerFilter = string.Empty;
+    private int _sourceLimit = 100;
+    private SortMode _sortMode = SortMode.Sequence;
+
+    private List<string> SourceStatusOptions =>
+        PreviewService.GetSnapshot().Rows
+            .Select(r => r.ReviewStatus)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(v => v)
+            .ToList()!;
+
+    private List<string> SourceReviewerOptions =>
+        PreviewService.GetSnapshot().Rows
+            .Select(r => r.Reviewer)
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(v => v)
+            .ToList()!;
+
+    private List<WorkbookPreviewRow> FilteredSourceRows(WorkbookPreviewSnapshot preview)
+    {
+        IEnumerable<WorkbookPreviewRow> query = preview.Rows
+            .Where(MatchesSourceSearch)
+            .Where(MatchesSourceStatus)
+            .Where(MatchesSourceReviewer);
+
+        query = _sortMode switch
+        {
+            SortMode.DocumentCode => query.OrderBy(r => r.DocumentCode),
+            SortMode.Title => query.OrderBy(r => r.Title),
+            SortMode.Department => query.OrderBy(r => r.Department).ThenBy(r => r.DocumentCode),
+            SortMode.Reviewer => query.OrderBy(r => r.Reviewer).ThenBy(r => r.DocumentCode),
+            SortMode.Status => query.OrderBy(r => r.ReviewStatus).ThenBy(r => r.DocumentCode),
+            _ => query.OrderBy(r => ParseSequence(r.Sequence)).ThenBy(r => r.DocumentCode)
+        };
+
+        return query.Take(_sourceLimit).ToList();
+    }
+
+    private bool MatchesSourceSearch(WorkbookPreviewRow row)
+    {
+        if (string.IsNullOrWhiteSpace(_sourceSearchTerm))
+        {
+            return true;
+        }
+
+        var query = _sourceSearchTerm.Trim();
+        return row.DocumentCode.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Department.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Section.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.DocumentType.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || row.Reviewer.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool MatchesSourceStatus(WorkbookPreviewRow row) =>
+        string.IsNullOrWhiteSpace(_sourceStatusFilter)
+        || string.Equals(row.ReviewStatus, _sourceStatusFilter, StringComparison.OrdinalIgnoreCase);
+
+    private bool MatchesSourceReviewer(WorkbookPreviewRow row) =>
+        string.IsNullOrWhiteSpace(_sourceReviewerFilter)
+        || string.Equals(row.Reviewer, _sourceReviewerFilter, StringComparison.OrdinalIgnoreCase);
+
+    private static int ParseSequence(string value) =>
+        int.TryParse(value, out var parsed) ? parsed : int.MaxValue;
+
+    private static string ValueOrDash(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "-" : value;
+
+    private RenderFragment FlagBadge(string? value) => __builder =>
+    {
+        var normalized = string.IsNullOrWhiteSpace(value) ? "-" : value.Trim();
+        var css = normalized.ToUpperInvariant() switch
+        {
+            "OK" or "Y" => "pill success",
+            "NO" or "N" or "NOT OK" => "pill danger",
+            "-" => "pill",
+            _ => "pill warning"
+        };
+
+        <span class="@css">@normalized</span>
+    };
+
+    private enum SortMode
+    {
+        Sequence,
+        DocumentCode,
+        Title,
+        Department,
+        Reviewer,
+        Status
+    }
+}
