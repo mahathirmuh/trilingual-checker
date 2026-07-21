@@ -882,6 +882,10 @@ h1:focus {
     gap: 0.75rem;
 }
 
+.stitch-doc-list-empty {
+    margin-top: 0.25rem;
+}
+
 .stitch-doc-card {
     display: flex;
     align-items: center;
@@ -899,6 +903,15 @@ h1:focus {
     border-color: rgba(49, 107, 243, 0.28);
 }
 
+.stitch-doc-card-placeholder {
+    background: rgba(255, 255, 255, 0.82);
+}
+
+.stitch-doc-card-placeholder:hover {
+    background: rgba(255, 255, 255, 0.82);
+    border-color: var(--tc-border);
+}
+
 .stitch-doc-main,
 .stitch-doc-side,
 .stitch-doc-meta,
@@ -914,6 +927,12 @@ h1:focus {
 
 .stitch-doc-copy {
     min-width: 0;
+}
+
+.stitch-doc-copy-placeholder {
+    display: grid;
+    gap: 0.45rem;
+    min-width: 16rem;
 }
 
 .stitch-doc-copy h4 {
@@ -936,6 +955,22 @@ h1:focus {
 
 .stitch-doc-dot {
     color: #9ca3af;
+}
+
+.stitch-line {
+    display: block;
+    height: 0.72rem;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(211, 228, 254, 0.7), rgba(229, 238, 255, 0.9));
+}
+
+.stitch-line.line-title {
+    width: 14rem;
+    height: 0.9rem;
+}
+
+.stitch-line.line-meta {
+    width: 10rem;
 }
 
 .stitch-doc-icon {
@@ -972,6 +1007,11 @@ h1:focus {
     color: #5b6472;
     font-family: "JetBrains Mono", Consolas, monospace;
     font-size: 0.72rem;
+}
+
+.stitch-lang-tag.placeholder,
+.stitch-status-pill.placeholder {
+    opacity: 0.75;
 }
 
 .stitch-status-pill {
@@ -1159,6 +1199,11 @@ h1:focus {
 .upload-empty-state {
     display: grid;
     gap: 0.8rem;
+}
+
+.empty-state-copy {
+    display: grid;
+    gap: 0.2rem;
 }
 
 .empty-checklist {

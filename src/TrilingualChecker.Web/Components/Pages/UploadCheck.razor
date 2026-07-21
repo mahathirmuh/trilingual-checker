@@ -126,8 +126,31 @@
         @if (_results.Count == 0)
         {
             <div class="empty-state upload-empty-state">
-                <strong>Belum ada dokumen terbaru.</strong>
-                <p class="mb-0 mt-2">Upload file di area atas, lalu hasil audit akan muncul di sini sebagai daftar dokumen terbaru untuk direview atau diexport.</p>
+                <div class="empty-state-copy">
+                    <strong>Belum ada dokumen terbaru.</strong>
+                    <p class="mb-0 mt-2">Upload file di area atas, lalu hasil audit akan muncul di sini sebagai daftar dokumen terbaru untuk direview atau diexport.</p>
+                </div>
+                <div class="stitch-doc-list stitch-doc-list-empty">
+                    @for (var index = 0; index < 2; index++)
+                    {
+                        <article class="stitch-doc-card stitch-doc-card-placeholder" aria-hidden="true">
+                            <div class="stitch-doc-main">
+                                <div class="stitch-doc-icon material-symbols-outlined">description</div>
+                                <div class="stitch-doc-copy stitch-doc-copy-placeholder">
+                                    <span class="stitch-line line-title"></span>
+                                    <span class="stitch-line line-meta"></span>
+                                </div>
+                            </div>
+                            <div class="stitch-doc-side">
+                                <div class="stitch-doc-language-tags">
+                                    <span class="stitch-lang-tag placeholder">EN</span>
+                                    <span class="stitch-lang-tag placeholder">ID</span>
+                                </div>
+                                <span class="stitch-status-pill placeholder">Waiting</span>
+                            </div>
+                        </article>
+                    }
+                </div>
                 <div class="empty-checklist">
                     <span class="pill">Upload hingga 10 file</span>
                     <span class="pill">Trilingual audit</span>
