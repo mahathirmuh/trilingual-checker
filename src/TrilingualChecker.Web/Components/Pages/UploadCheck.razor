@@ -134,8 +134,26 @@
                     <button class="@FilterTabClass(UploadFilterMode.Error)" @onclick="() => SetFilter(UploadFilterMode.Error)">Error <span>@_results.Count(r => !r.IsSupported || r.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error)</span></button>
                 </div>
 
+                <div class="review-filters">
+                    <input class="form-control filter-search"
+                           type="search"
+                           placeholder="Cari nama file, catatan, atau cuplikan"
+                           @bind="_searchTerm"
+                           @bind:event="oninput" />
+
+                    <select class="form-select" style="min-width: 210px;" @bind="_sortMode">
+                        <option value="@UploadSortMode.Latest">Terbaru diupload</option>
+                        <option value="@UploadSortMode.FileName">Nama file A-Z</option>
+                        <option value="@UploadSortMode.FileNameDesc">Nama file Z-A</option>
+                        <option value="@UploadSortMode.SizeDesc">Ukuran terbesar</option>
+                        <option value="@UploadSortMode.Extraction">Status ekstraksi</option>
+                        <option value="@UploadSortMode.TotalLettersDesc">Huruf terbanyak</option>
+                    </select>
+                </div>
+
                 <div class="toolbar-actions">
                     <span class="pill">@FilteredResults.Count hasil tampil</span>
+                    <button class="btn btn-outline-secondary" @onclick="ResetView">Reset view</button>
                     <button class="btn btn-outline-secondary" @onclick="ExportCsvAsync">Export CSV</button>
                 </div>
             </div>
@@ -198,6 +216,8 @@
     private string? _message;
     private UploadMessageTone _messageTone = UploadMessageTone.Info;
     private UploadFilterMode _filterMode = UploadFilterMode.All;
+    private string _searchTerm = string.Empty;
+    private UploadSortMode _sortMode = UploadSortMode.Latest;
 
     private async Task HandleFilesSelected(InputFileChangeEventArgs e)
     {
@@ -244,7 +264,7 @@
         _results.Clear();
         _message = "Hasil analisis dibersihkan.";
         _messageTone = UploadMessageTone.Info;
-        _filterMode = UploadFilterMode.All;
+        ResetView();
     }
 
     private static string FormatSize(long sizeBytes)
@@ -254,9 +274,18 @@
     }
 
     private static string FormatPercent(double share) => $"{share * 100:0.#}%";
-    private List<UploadCheckResult> FilteredResults => _results.Where(MatchesFilter).ToList();
+
+    // Keep filtering and sorting in one place so table and CSV export always match.
+    private List<UploadCheckResult> FilteredResults => SortResults(_results.Where(MatchesFilter).Where(MatchesSearch)).ToList();
 
     private void SetFilter(UploadFilterMode mode) => _filterMode = mode;
+
+    private void ResetView()
+    {
+        _filterMode = UploadFilterMode.All;
+        _searchTerm = string.Empty;
+        _sortMode = UploadSortMode.Latest;
+    }
 
     private string FilterTabClass(UploadFilterMode mode) =>
         _filterMode == mode ? "queue-tab active" : "queue-tab";
@@ -269,6 +298,49 @@
         UploadFilterMode.Error => !result.IsSupported || result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error,
         _ => true
     };
+
+    private bool MatchesSearch(UploadCheckResult result)
+    {
+        if (string.IsNullOrWhiteSpace(_searchTerm))
+        {
+            return true;
+        }
+
+        var keyword = _searchTerm.Trim();
+        return ContainsIgnoreCase(result.FileName, keyword)
+            || ContainsIgnoreCase(result.Notes, keyword)
+            || ContainsIgnoreCase(result.ExtractPreview, keyword);
+    }
+
+    private IEnumerable<UploadCheckResult> SortResults(IEnumerable<UploadCheckResult> rows) => _sortMode switch
+    {
+        UploadSortMode.FileName => rows.OrderBy(r => r.FileName, StringComparer.OrdinalIgnoreCase),
+        UploadSortMode.FileNameDesc => rows.OrderByDescending(r => r.FileName, StringComparer.OrdinalIgnoreCase),
+        UploadSortMode.SizeDesc => rows.OrderByDescending(r => r.SizeBytes).ThenBy(r => r.FileName, StringComparer.OrdinalIgnoreCase),
+        UploadSortMode.Extraction => rows.OrderBy(r => ExtractionSortRank(r)).ThenBy(r => r.FileName, StringComparer.OrdinalIgnoreCase),
+        UploadSortMode.TotalLettersDesc => rows.OrderByDescending(r => r.TotalLetters).ThenBy(r => r.FileName, StringComparer.OrdinalIgnoreCase),
+        _ => rows
+    };
+
+    private static int ExtractionSortRank(UploadCheckResult result)
+    {
+        if (!result.IsSupported || result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error)
+        {
+            return 0;
+        }
+
+        return result.ExtractionStatus switch
+        {
+            TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr => 1,
+            TrilingualChecker.Core.Detection.ExtractionStatus.Empty => 2,
+            TrilingualChecker.Core.Detection.ExtractionStatus.Ok when !result.IsTrilingual => 3,
+            TrilingualChecker.Core.Detection.ExtractionStatus.Ok => 4,
+            _ => 5
+        };
+    }
+
+    private static bool ContainsIgnoreCase(string? source, string keyword) =>
+        source?.Contains(keyword, StringComparison.OrdinalIgnoreCase) == true;
 
     private string UploadMessageClass => _messageTone switch
     {
@@ -385,5 +457,15 @@
         NeedsReview,
         NeedsOcr,
         Error
+    }
+
+    private enum UploadSortMode
+    {
+        Latest,
+        FileName,
+        FileNameDesc,
+        SizeDesc,
+        Extraction,
+        TotalLettersDesc
     }
 }
