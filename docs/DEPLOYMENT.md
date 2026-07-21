@@ -41,6 +41,9 @@ Parameter yang wajib disiapkan:
 - `SharePoint:DocumentFolderItemId`
 - `SharePoint:MasterlistSheet`
 - `SharePoint:NTextCatProfilePath` bila dipakai
+- `OpenTelemetry:ServiceName`
+- `OpenTelemetry:OtlpEndpoint` bila telemetry akan dikirim ke collector
+- `Serilog:UseCompactJsonConsole` untuk output log terstruktur di environment produksi
 
 Rekomendasi keamanan:
 
@@ -48,6 +51,7 @@ Rekomendasi keamanan:
 - simpan secret di secret manager atau environment variables
 - gunakan HTTPS
 - batasi akses ke host dan output file hasil ekspor
+- kirim telemetry ke collector internal yang diamankan, bukan endpoint publik tanpa proteksi
 
 ## 4. Opsi Deployment
 
@@ -124,6 +128,8 @@ dotnet .\TrilingualChecker.Web.dll
 - `GET /health/live` mengembalikan status `Healthy`
 - `GET /health/ready` mengembalikan status sehat bila konfigurasi SharePoint lengkap dan probe konektivitas Graph berhasil
 - `GET /metrics` mengembalikan snapshot JSON metrik aplikasi
+- log stdout/stderr menampilkan event Serilog dengan format yang sesuai environment
+- bila `OpenTelemetry:OtlpEndpoint` diisi, collector menerima metrics dan traces aplikasi
 - job dapat dimulai
 - progress muncul normal
 - halaman review dapat dibuka

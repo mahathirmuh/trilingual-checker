@@ -72,7 +72,9 @@ Observability baseline:
 - `GET /health/live` — liveness endpoint for host/process availability
 - `GET /health/ready` — readiness endpoint that verifies required SharePoint configuration and a lightweight Microsoft Graph connectivity probe
 - `GET /metrics` — JSON metrics snapshot for job totals, last job outcome, running jobs, and processed documents
-- structured application logs are emitted under the `TrilingualChecker` logging category
+- Serilog is configured as the primary logging pipeline; production can emit compact JSON logs to stdout
+- OpenTelemetry metrics and traces are instrumented for ASP.NET Core, outgoing HTTP calls, runtime metrics, and internal job processing
+- set `OpenTelemetry:OtlpEndpoint` to export telemetry to an OTLP collector such as Grafana Alloy or OpenTelemetry Collector
 
 ## Test
 

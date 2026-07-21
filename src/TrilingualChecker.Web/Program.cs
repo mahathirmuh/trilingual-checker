@@ -2,6 +2,11 @@ using System.Text;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using Serilog;
+using Serilog.Formatting.Compact;
 using TrilingualChecker.Core.Detection;
 using TrilingualChecker.Core.Export;
 using TrilingualChecker.Core.Extraction;
@@ -10,6 +15,9 @@ using TrilingualChecker.Web.Components;
 using TrilingualChecker.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+var serviceName = builder.Configuration["OpenTelemetry:ServiceName"] ?? "TrilingualChecker.Web";
+var serviceVersion = typeof(Program).Assembly.GetName().Version?.ToString() ?? "1.0.0";
+var otlpEndpoint = builder.Configuration["OpenTelemetry:OtlpEndpoint"];
 
 builder.Logging.Configure(options =>
 {
@@ -17,6 +25,27 @@ builder.Logging.Configure(options =>
         ActivityTrackingOptions.TraceId |
         ActivityTrackingOptions.SpanId |
         ActivityTrackingOptions.ParentId;
+});
+
+builder.Host.UseSerilog((context, services, loggerConfiguration) =>
+{
+    var useCompactJson = context.Configuration.GetValue("Serilog:UseCompactJsonConsole", !context.HostingEnvironment.IsDevelopment());
+
+    loggerConfiguration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services)
+        .Enrich.FromLogContext()
+        .Enrich.WithProperty("Application", serviceName)
+        .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName);
+
+    if (useCompactJson)
+    {
+        loggerConfiguration.WriteTo.Console(new CompactJsonFormatter());
+    }
+    else
+    {
+        loggerConfiguration.WriteTo.Console();
+    }
 });
 
 builder.Services.AddRazorComponents()
@@ -42,6 +71,33 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddSingleton<ApplicationMetrics>();
 builder.Services.AddSingleton<SharePointConnectivityProbe>();
 builder.Services.AddSingleton<JobManager>();
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService(serviceName: serviceName, serviceVersion: serviceVersion))
+    .WithMetrics(metrics =>
+    {
+        metrics
+            .AddMeter(TelemetryConstants.MeterName)
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation()
+            .AddRuntimeInstrumentation();
+
+        if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+        {
+            metrics.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpoint));
+        }
+    })
+    .WithTracing(tracing =>
+    {
+        tracing
+            .AddSource(TelemetryConstants.ActivitySourceName)
+            .AddAspNetCoreInstrumentation()
+            .AddHttpClientInstrumentation();
+
+        if (!string.IsNullOrWhiteSpace(otlpEndpoint))
+        {
+            tracing.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpoint));
+        }
+    });
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy("Application is running."), tags: ["live"])
     .AddCheck<SharePointConfigurationHealthCheck>("sharepoint_configuration", failureStatus: Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy, tags: ["ready"])
@@ -55,6 +111,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
 app.UseAntiforgery();
 

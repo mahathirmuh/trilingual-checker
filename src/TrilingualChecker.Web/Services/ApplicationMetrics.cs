@@ -7,7 +7,7 @@ namespace TrilingualChecker.Web.Services;
 public sealed class ApplicationMetrics
 {
     private readonly object _gate = new();
-    private readonly Meter _meter = new("TrilingualChecker.Operations", "1.0.0");
+    private readonly Meter _meter = new(TelemetryConstants.MeterName, "1.0.0");
     private readonly Counter<long> _jobsStartedCounter;
     private readonly Counter<long> _jobsCompletedCounter;
     private readonly Counter<long> _jobsFailedCounter;

@@ -90,12 +90,16 @@ public sealed class JobManager
         {
             string? lastLoggedPhase = null;
             var stopwatch = Stopwatch.StartNew();
+            using var activity = TelemetryConstants.ActivitySource.StartActivity("job.run", ActivityKind.Internal);
             using var scope = _logger.BeginScope(new Dictionary<string, object?>
             {
                 ["JobId"] = jobId,
                 ["DriveId"] = _options.DriveId,
                 ["Sheet"] = _options.MasterlistSheet
             });
+            activity?.SetTag("job.id", jobId);
+            activity?.SetTag("sharepoint.drive_id", _options.DriveId);
+            activity?.SetTag("sharepoint.sheet", _options.MasterlistSheet);
             try
             {
                 var svc = new ProcessingService(
@@ -128,6 +132,10 @@ public sealed class JobManager
                 Summary = await svc.RunAsync(progress, token);
                 State = JobState.Completed;
                 _metrics.RecordJobCompleted(jobId, _options.DriveId, _options.MasterlistSheet, Summary, stopwatch.Elapsed);
+                activity?.SetStatus(ActivityStatusCode.Ok);
+                activity?.SetTag("job.state", State.ToString());
+                activity?.SetTag("documents.count", Summary.Documents.Count);
+                activity?.SetTag("documents.corrections", Summary.TrilingualCorrections);
                 _logger.LogInformation(
                     "Job completed. Documents: {DocumentCount}, resolved by link: {ResolvedByLink}, matched by crawl: {MatchedByCrawl}, no file: {NoFile}, ambiguous: {Ambiguous}, corrections: {Corrections}.",
                     Summary.Documents.Count,
@@ -141,6 +149,8 @@ public sealed class JobManager
             {
                 State = JobState.Canceled;
                 _metrics.RecordJobCanceled(jobId, _options.DriveId, _options.MasterlistSheet, stopwatch.Elapsed);
+                activity?.SetStatus(ActivityStatusCode.Error, "Job canceled.");
+                activity?.SetTag("job.state", State.ToString());
                 _logger.LogInformation("Job canceled.");
             }
             catch (Exception ex)
@@ -148,6 +158,8 @@ public sealed class JobManager
                 Error = ex.Message;
                 State = JobState.Failed;
                 _metrics.RecordJobFailed(jobId, _options.DriveId, _options.MasterlistSheet, stopwatch.Elapsed);
+                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity?.SetTag("job.state", State.ToString());
                 _logger.LogError(ex, "Job failed with error: {Error}.", Error);
             }
             finally
