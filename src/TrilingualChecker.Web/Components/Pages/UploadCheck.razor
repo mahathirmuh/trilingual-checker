@@ -177,7 +177,11 @@
 
                 <div class="toolbar-actions">
                     <span class="pill">@FilteredResults.Count hasil tampil</span>
+                    <span class="pill success">@SelectedCount dipilih</span>
+                    <button class="btn btn-outline-secondary" @onclick="ToggleVisibleSelection">Pilih hasil tampil</button>
+                    <button class="btn btn-outline-secondary" @onclick="ClearSelection" disabled="@(SelectedCount == 0)">Kosongkan pilihan</button>
                     <button class="btn btn-outline-secondary" @onclick="ResetView">Reset view</button>
+                    <button class="btn btn-outline-secondary" @onclick="ExportSelectedCsvAsync" disabled="@(SelectedCount == 0)">Export Selected</button>
                     <button class="btn btn-outline-secondary" @onclick="ExportCsvAsync">Export CSV</button>
                 </div>
             </div>
@@ -186,7 +190,14 @@
                 <table class="soft-table soft-table-compact align-middle">
                     <thead>
                         <tr>
-                            <th class="sticky-col">File</th>
+                            <th class="sticky-col upload-select-col">
+                                <input class="form-check-input darker-border-checkbox"
+                                       type="checkbox"
+                                       checked="@AreAllVisibleSelected"
+                                       disabled="@(FilteredResults.Count == 0)"
+                                       @onchange="args => ToggleVisibleSelection(args.Value as bool? == true)" />
+                            </th>
+                            <th class="sticky-col upload-file-col">File</th>
                             <th>Ukuran</th>
                             <th>Ekstraksi</th>
                             <th>ID</th>
@@ -203,7 +214,13 @@
                         @foreach (var result in FilteredResults)
                         {
                             <tr class="@RowClass(result)">
-                                <td class="sticky-col">
+                                <td class="sticky-col upload-select-col">
+                                    <input class="form-check-input darker-border-checkbox"
+                                           type="checkbox"
+                                           checked="@IsSelected(result)"
+                                           @onchange="args => ToggleSelection(result, args.Value as bool? == true)" />
+                                </td>
+                                <td class="sticky-col upload-file-col">
                                     <div class="cell-stack">
                                         <strong>@result.FileName</strong>
                                         <small>@(result.IsSupported ? "supported" : "unsupported")</small>
@@ -236,6 +253,7 @@
 
 @code {
     private readonly List<UploadCheckResult> _results = [];
+    private readonly HashSet<UploadCheckResult> _selectedResults = [];
     private bool _isAnalyzing;
     private string? _message;
     private UploadMessageTone _messageTone = UploadMessageTone.Info;
@@ -289,6 +307,7 @@
     private void ClearResults()
     {
         _results.Clear();
+        _selectedResults.Clear();
         _message = "Hasil analisis dibersihkan.";
         _messageTone = UploadMessageTone.Info;
         ResetView();
@@ -304,6 +323,8 @@
 
     // Keep filtering and sorting in one place so table and CSV export always match.
     private List<UploadCheckResult> FilteredResults => SortResults(_results.Where(MatchesFilter).Where(MatchesSearch)).ToList();
+    private int SelectedCount => _selectedResults.Count;
+    private bool AreAllVisibleSelected => FilteredResults.Count > 0 && FilteredResults.All(_selectedResults.Contains);
 
     private void SetFilter(UploadFilterMode mode) => _filterMode = mode;
 
@@ -315,6 +336,54 @@
         _filterMode = UploadFilterMode.All;
         _searchTerm = string.Empty;
         _sortMode = UploadSortMode.Latest;
+    }
+
+    private bool IsSelected(UploadCheckResult result) => _selectedResults.Contains(result);
+
+    private void ToggleSelection(UploadCheckResult result, bool isSelected)
+    {
+        if (isSelected)
+        {
+            _selectedResults.Add(result);
+            return;
+        }
+
+        _selectedResults.Remove(result);
+    }
+
+    private void ToggleVisibleSelection() => ToggleVisibleSelection(!AreAllVisibleSelected);
+
+    private void ToggleVisibleSelection(bool selectVisible)
+    {
+        var rows = FilteredResults;
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var row in rows)
+        {
+            if (selectVisible)
+            {
+                _selectedResults.Add(row);
+            }
+            else
+            {
+                _selectedResults.Remove(row);
+            }
+        }
+
+        _message = selectVisible
+            ? $"{rows.Count} hasil tampil masuk ke pilihan export."
+            : "Pilihan pada hasil tampil dibersihkan.";
+        _messageTone = UploadMessageTone.Info;
+    }
+
+    private void ClearSelection()
+    {
+        _selectedResults.Clear();
+        _message = "Pilihan export dibersihkan.";
+        _messageTone = UploadMessageTone.Info;
     }
 
     private void HandleDragEnter(DragEventArgs _) 
@@ -413,21 +482,31 @@
 
     private async Task ExportCsvAsync()
     {
-        var rows = FilteredResults;
+        await ExportRowsCsvAsync(FilteredResults, "hasil tampil", "filtered");
+    }
+
+    private async Task ExportSelectedCsvAsync()
+    {
+        var rows = SortResults(_results.Where(_selectedResults.Contains)).ToList();
+        await ExportRowsCsvAsync(rows, "hasil terpilih", "selected");
+    }
+
+    private async Task ExportRowsCsvAsync(IReadOnlyList<UploadCheckResult> rows, string label, string suffix)
+    {
         if (rows.Count == 0)
         {
-            _message = "Tidak ada hasil yang bisa diexport untuk filter saat ini.";
+            _message = $"Tidak ada {label} yang bisa diexport.";
             _messageTone = UploadMessageTone.Warning;
             return;
         }
 
         var csv = BuildCsv(rows);
         var base64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(csv));
-        var fileName = $"upload-check-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
+        var fileName = $"upload-check-{suffix}-{DateTime.Now:yyyyMMdd-HHmmss}.csv";
 
         await JS.InvokeVoidAsync("trilingualChecker.downloadBase64File", fileName, "text/csv;charset=utf-8;", base64);
 
-        _message = $"CSV berhasil diexport untuk {rows.Count} hasil.";
+        _message = $"CSV berhasil diexport untuk {rows.Count} {label}.";
         _messageTone = UploadMessageTone.Success;
     }
 
@@ -462,19 +541,33 @@
         return $"\"{normalized}\"";
     }
 
-    private static string RowClass(UploadCheckResult result)
+    private string RowClass(UploadCheckResult result)
     {
+        var classes = new List<string>();
+
+        if (IsSelected(result))
+        {
+            classes.Add("upload-row-selected");
+        }
+
         if (!result.IsSupported || result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error)
         {
-            return "upload-row-danger";
+            classes.Add("upload-row-danger");
+            return string.Join(' ', classes);
         }
 
         if (result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr)
         {
-            return "upload-row-warning";
+            classes.Add("upload-row-warning");
+            return string.Join(' ', classes);
         }
 
-        return result.IsTrilingual ? "upload-row-success" : string.Empty;
+        if (result.IsTrilingual)
+        {
+            classes.Add("upload-row-success");
+        }
+
+        return string.Join(' ', classes);
     }
 
     private RenderFragment PresenceBadge(bool present, double share) => __builder =>

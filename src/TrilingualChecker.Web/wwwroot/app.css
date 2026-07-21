@@ -502,6 +502,14 @@ h1:focus {
     background: rgba(220, 38, 38, 0.06);
 }
 
+.soft-table tbody tr.upload-row-selected td {
+    background: rgba(37, 99, 235, 0.08);
+}
+
+.soft-table tbody tr.upload-row-selected:hover td {
+    background: rgba(37, 99, 235, 0.11);
+}
+
 .source-table-wrap {
     position: relative;
     overflow-x: auto;
@@ -518,6 +526,32 @@ h1:focus {
 }
 
 .soft-table thead .sticky-col {
+    z-index: 4;
+    background: #f8fafc;
+}
+
+.upload-select-col {
+    min-width: 3.2rem;
+    max-width: 3.2rem;
+    text-align: center;
+    background: #fff;
+}
+
+.soft-table thead .upload-select-col {
+    background: #f8fafc;
+}
+
+.upload-file-col {
+    position: sticky;
+    left: 3.2rem;
+    z-index: 2;
+    min-width: 15rem;
+    max-width: 15rem;
+    background: #fff;
+    box-shadow: 1px 0 0 rgba(148, 163, 184, 0.12);
+}
+
+.soft-table thead .upload-file-col {
     z-index: 4;
     background: #f8fafc;
 }
