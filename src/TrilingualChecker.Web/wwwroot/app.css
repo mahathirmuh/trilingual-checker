@@ -467,6 +467,18 @@ h1:focus {
     background: rgba(245, 158, 11, 0.1);
 }
 
+.soft-table tbody tr.upload-row-success {
+    background: rgba(22, 163, 74, 0.04);
+}
+
+.soft-table tbody tr.upload-row-warning {
+    background: rgba(245, 158, 11, 0.08);
+}
+
+.soft-table tbody tr.upload-row-danger {
+    background: rgba(220, 38, 38, 0.06);
+}
+
 .source-table-wrap {
     position: relative;
     overflow-x: auto;
@@ -564,11 +576,66 @@ h1:focus {
     overflow: hidden;
 }
 
+.upload-button-large {
+    min-width: 220px;
+    justify-content: center;
+}
+
 .upload-input {
     position: absolute;
     inset: 0;
     opacity: 0;
     cursor: pointer;
+}
+
+.upload-stage {
+    display: grid;
+    grid-template-columns: 1.4fr 0.95fr;
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.upload-stage-copy {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.upload-stage-note,
+.upload-dropzone {
+    border: 1px solid var(--tc-border);
+    border-radius: 16px;
+    background: rgba(248, 250, 252, 0.82);
+}
+
+.upload-stage-note {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.95rem 1rem;
+}
+
+.upload-stage-note strong {
+    font-size: 0.9rem;
+}
+
+.upload-stage-note span {
+    color: var(--tc-muted);
+    line-height: 1.55;
+}
+
+.upload-dropzone {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    align-content: center;
+    padding: 1rem;
+    background:
+        radial-gradient(circle at top right, rgba(37, 99, 235, 0.08), transparent 34%),
+        rgba(248, 250, 252, 0.88);
+}
+
+.upload-dropzone-help {
+    color: var(--tc-muted);
+    font-size: 0.88rem;
 }
 
 .upload-message {
@@ -578,6 +645,24 @@ h1:focus {
     background: rgba(239, 246, 255, 0.92);
     color: #1d4ed8;
     font-weight: 600;
+}
+
+.upload-message.success {
+    border-color: rgba(22, 163, 74, 0.16);
+    background: rgba(240, 253, 244, 0.94);
+    color: #166534;
+}
+
+.upload-message.warning {
+    border-color: rgba(245, 158, 11, 0.18);
+    background: rgba(255, 251, 235, 0.94);
+    color: #b45309;
+}
+
+.upload-message.danger {
+    border-color: rgba(220, 38, 38, 0.16);
+    background: rgba(254, 242, 242, 0.96);
+    color: #b91c1c;
 }
 
 .upload-state {
@@ -746,6 +831,10 @@ h1:focus {
     }
 
     .summary-grid-compact {
+        grid-template-columns: 1fr;
+    }
+
+    .upload-stage {
         grid-template-columns: 1fr;
     }
 }
