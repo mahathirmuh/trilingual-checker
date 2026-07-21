@@ -186,6 +186,14 @@
                 </div>
             </div>
 
+            <div class="bulk-select-bar mb-3">
+                <span class="bulk-select-label">Bulk select:</span>
+                <button class="btn btn-outline-secondary btn-sm" @onclick="() => SelectVisibleByMode(UploadBulkSelectMode.NeedsReview)">Belum</button>
+                <button class="btn btn-outline-secondary btn-sm" @onclick="() => SelectVisibleByMode(UploadBulkSelectMode.NeedsOcr)">Needs OCR</button>
+                <button class="btn btn-outline-secondary btn-sm" @onclick="() => SelectVisibleByMode(UploadBulkSelectMode.Error)">Error</button>
+                <button class="btn btn-outline-secondary btn-sm" @onclick="() => SelectVisibleByMode(UploadBulkSelectMode.Trilingual)">Trilingual</button>
+            </div>
+
             <div class="table-responsive source-table-wrap">
                 <table class="soft-table soft-table-compact align-middle">
                     <thead>
@@ -385,6 +393,43 @@
         _message = "Pilihan export dibersihkan.";
         _messageTone = UploadMessageTone.Info;
     }
+
+    private void SelectVisibleByMode(UploadBulkSelectMode mode)
+    {
+        var rows = FilteredResults.Where(result => MatchesBulkSelectMode(result, mode)).ToList();
+        if (rows.Count == 0)
+        {
+            _message = $"Tidak ada hasil tampil untuk kategori {BulkSelectLabel(mode)}.";
+            _messageTone = UploadMessageTone.Warning;
+            return;
+        }
+
+        foreach (var row in rows)
+        {
+            _selectedResults.Add(row);
+        }
+
+        _message = $"{rows.Count} hasil {BulkSelectLabel(mode)} ditambahkan ke pilihan export.";
+        _messageTone = UploadMessageTone.Info;
+    }
+
+    private static bool MatchesBulkSelectMode(UploadCheckResult result, UploadBulkSelectMode mode) => mode switch
+    {
+        UploadBulkSelectMode.Trilingual => result.IsTrilingual,
+        UploadBulkSelectMode.NeedsReview => !result.IsTrilingual,
+        UploadBulkSelectMode.NeedsOcr => result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr,
+        UploadBulkSelectMode.Error => !result.IsSupported || result.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error,
+        _ => false
+    };
+
+    private static string BulkSelectLabel(UploadBulkSelectMode mode) => mode switch
+    {
+        UploadBulkSelectMode.Trilingual => "Trilingual",
+        UploadBulkSelectMode.NeedsReview => "Belum",
+        UploadBulkSelectMode.NeedsOcr => "Needs OCR",
+        UploadBulkSelectMode.Error => "Error",
+        _ => "hasil"
+    };
 
     private void HandleDragEnter(DragEventArgs _) 
     {
@@ -621,5 +666,13 @@
         SizeDesc,
         Extraction,
         TotalLettersDesc
+    }
+
+    private enum UploadBulkSelectMode
+    {
+        Trilingual,
+        NeedsReview,
+        NeedsOcr,
+        Error
     }
 }

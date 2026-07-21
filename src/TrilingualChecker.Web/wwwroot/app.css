@@ -623,6 +623,19 @@ h1:focus {
     align-items: center;
 }
 
+.bulk-select-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+}
+
+.bulk-select-label {
+    color: var(--tc-muted);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
 .filter-search {
     min-width: 260px;
     flex: 1 1 260px;
