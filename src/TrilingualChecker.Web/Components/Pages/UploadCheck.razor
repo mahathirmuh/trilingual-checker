@@ -1,6 +1,7 @@
 @page "/upload-check"
 @rendermode InteractiveServer
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Components.Web
 @inject IJSRuntime JS
 @inject UploadCheckAnalysisService UploadAnalysis
 
@@ -69,14 +70,22 @@
             </div>
 
             <div>
-                <label class="upload-dropzone upload-dropzone-interactive">
+                <label class="@UploadDropzoneClass"
+                       @ondragenter="HandleDragEnter"
+                       @ondragenter:preventDefault="true"
+                       @ondragover="HandleDragOver"
+                       @ondragover:preventDefault="true"
+                       @ondragleave="HandleDragLeave"
+                       @ondragleave:preventDefault="true"
+                       @ondrop="HandleDrop"
+                       @ondrop:preventDefault="true">
                     <InputFile class="upload-input"
                                OnChange="HandleFilesSelected"
                                multiple
                                accept=".pdf,.docx,.xlsx,.xls,.doc" />
                     <span class="upload-dropzone-icon">UP</span>
-                    <span class="upload-dropzone-title">Klik area ini untuk pilih file</span>
-                    <span class="upload-dropzone-help">Bisa pilih satu atau beberapa file sekaligus tanpa pindah halaman.</span>
+                    <span class="upload-dropzone-title">@(_isDragActive ? "Lepaskan file di sini" : "Klik atau tarik file ke area ini")</span>
+                    <span class="upload-dropzone-help">@(_isDragActive ? "File akan langsung dianalisis setelah dilepas ke dropzone." : "Bisa pilih satu atau beberapa file sekaligus tanpa pindah halaman.")</span>
                     <span class="upload-dropzone-meta">
                         <span class="pill">Maks 10 file</span>
                         <span class="pill">20 MB per file</span>
@@ -233,10 +242,13 @@
     private UploadFilterMode _filterMode = UploadFilterMode.All;
     private string _searchTerm = string.Empty;
     private UploadSortMode _sortMode = UploadSortMode.Latest;
+    private bool _isDragActive;
+    private int _dragDepth;
 
     private async Task HandleFilesSelected(InputFileChangeEventArgs e)
     {
         _isAnalyzing = true;
+        ResetDragState();
         _message = null;
         _messageTone = UploadMessageTone.Info;
         StateHasChanged();
@@ -295,11 +307,45 @@
 
     private void SetFilter(UploadFilterMode mode) => _filterMode = mode;
 
+    private string UploadDropzoneClass =>
+        _isDragActive ? "upload-dropzone upload-dropzone-interactive drag-active" : "upload-dropzone upload-dropzone-interactive";
+
     private void ResetView()
     {
         _filterMode = UploadFilterMode.All;
         _searchTerm = string.Empty;
         _sortMode = UploadSortMode.Latest;
+    }
+
+    private void HandleDragEnter(DragEventArgs _) 
+    {
+        _dragDepth++;
+        _isDragActive = true;
+    }
+
+    private void HandleDragOver(DragEventArgs _)
+    {
+        _isDragActive = true;
+    }
+
+    private void HandleDragLeave(DragEventArgs _)
+    {
+        _dragDepth = Math.Max(0, _dragDepth - 1);
+        if (_dragDepth == 0)
+        {
+            _isDragActive = false;
+        }
+    }
+
+    private void HandleDrop(DragEventArgs _)
+    {
+        ResetDragState();
+    }
+
+    private void ResetDragState()
+    {
+        _dragDepth = 0;
+        _isDragActive = false;
     }
 
     private string FilterTabClass(UploadFilterMode mode) =>
