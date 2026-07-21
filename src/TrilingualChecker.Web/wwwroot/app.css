@@ -636,6 +636,41 @@ h1:focus {
     font-weight: 700;
 }
 
+.batch-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+}
+
+.batch-card {
+    display: grid;
+    gap: 0.9rem;
+    padding: 1rem;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 18px;
+    background: rgba(248, 250, 252, 0.78);
+}
+
+.batch-card-head,
+.batch-stat-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.batch-stat-row {
+    justify-content: flex-start;
+}
+
+.batch-file-preview {
+    max-width: 18rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .filter-search {
     min-width: 260px;
     flex: 1 1 260px;
@@ -995,6 +1030,10 @@ h1:focus {
     }
 
     .upload-stage-inline-notes {
+        grid-template-columns: 1fr;
+    }
+
+    .batch-summary-grid {
         grid-template-columns: 1fr;
     }
 }

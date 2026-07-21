@@ -117,6 +117,60 @@
         }
     </section>
 
+    @if (_batches.Count > 0)
+    {
+        <section class="content-panel mt-4">
+            <div class="panel-header">
+                <div>
+                    <p class="section-kicker">Batch Summary</p>
+                    <h3 class="h4 mb-1">Riwayat upload pada sesi ini</h3>
+                    <p class="panel-copy mb-0">Setiap batch menyimpan ringkasan hasil agar operator bisa cepat melihat gelombang upload mana yang sudah siap dan mana yang masih perlu tindak lanjut.</p>
+                </div>
+                <div class="toolbar-actions">
+                    <span class="pill">@_batches.Count batch</span>
+                    <span class="pill">@_batches.Sum(batch => batch.FileCount) file total</span>
+                </div>
+            </div>
+
+            <div class="batch-summary-grid">
+                @foreach (var batch in _batches)
+                {
+                    <article class="batch-card">
+                        <div class="batch-card-head">
+                            <div class="cell-stack">
+                                <strong>Batch @batch.BatchNumber</strong>
+                                <small>@batch.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm:ss")</small>
+                            </div>
+                            <span class="pill">@batch.FileCount file</span>
+                        </div>
+
+                        <div class="batch-stat-row">
+                            <span class="pill success">@batch.TrilingualCount siap</span>
+                            <span class="pill warning">@batch.NeedsOcrCount needs OCR</span>
+                            <span class="pill danger">@batch.ErrorCount error</span>
+                            <span class="pill">@batch.NeedsReviewCount perlu aksi</span>
+                        </div>
+
+                        <div class="detail-list">
+                            <div class="detail-row">
+                                <span>File dalam batch</span>
+                                <strong>@batch.FileCount</strong>
+                            </div>
+                            <div class="detail-row">
+                                <span>Status utama</span>
+                                <strong>@BatchPrimaryStatus(batch)</strong>
+                            </div>
+                            <div class="detail-row">
+                                <span>Contoh file</span>
+                                <strong class="batch-file-preview">@batch.FilePreview</strong>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+
     <section class="content-panel mt-4">
         <div class="panel-header">
             <div>
@@ -262,6 +316,7 @@
 @code {
     private readonly List<UploadCheckResult> _results = [];
     private readonly HashSet<UploadCheckResult> _selectedResults = [];
+    private readonly List<UploadBatchSummary> _batches = [];
     private bool _isAnalyzing;
     private string? _message;
     private UploadMessageTone _messageTone = UploadMessageTone.Info;
@@ -270,6 +325,7 @@
     private UploadSortMode _sortMode = UploadSortMode.Latest;
     private bool _isDragActive;
     private int _dragDepth;
+    private int _nextBatchNumber = 1;
 
     private async Task HandleFilesSelected(InputFileChangeEventArgs e)
     {
@@ -292,6 +348,7 @@
             }
 
             _results.InsertRange(0, newResults);
+            _batches.Insert(0, BuildBatchSummary(newResults));
             _message = $"{newResults.Count} file berhasil dianalisis.";
             _messageTone = UploadMessageTone.Success;
         }
@@ -316,6 +373,8 @@
     {
         _results.Clear();
         _selectedResults.Clear();
+        _batches.Clear();
+        _nextBatchNumber = 1;
         _message = "Hasil analisis dibersihkan.";
         _messageTone = UploadMessageTone.Info;
         ResetView();
@@ -460,6 +519,48 @@
     {
         _dragDepth = 0;
         _isDragActive = false;
+    }
+
+    private UploadBatchSummary BuildBatchSummary(IReadOnlyList<UploadCheckResult> rows)
+    {
+        var summary = new UploadBatchSummary
+        {
+            BatchNumber = _nextBatchNumber++,
+            CreatedAt = DateTime.Now,
+            FileCount = rows.Count,
+            TrilingualCount = rows.Count(r => r.IsTrilingual),
+            NeedsOcrCount = rows.Count(r => r.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr),
+            ErrorCount = rows.Count(r => !r.IsSupported || r.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.Error),
+            NeedsReviewCount = rows.Count(r => !r.IsTrilingual),
+            FilePreview = string.Join(", ", rows.Take(2).Select(r => r.FileName))
+        };
+
+        if (rows.Count > 2)
+        {
+            summary.FilePreview += $" +{rows.Count - 2} lainnya";
+        }
+
+        return summary;
+    }
+
+    private static string BatchPrimaryStatus(UploadBatchSummary batch)
+    {
+        if (batch.ErrorCount > 0)
+        {
+            return "Ada file error";
+        }
+
+        if (batch.NeedsOcrCount > 0)
+        {
+            return "Perlu OCR";
+        }
+
+        if (batch.NeedsReviewCount > 0)
+        {
+            return "Perlu review";
+        }
+
+        return "Siap ditindaklanjuti";
     }
 
     private string FilterTabClass(UploadFilterMode mode) =>
@@ -674,5 +775,17 @@
         NeedsReview,
         NeedsOcr,
         Error
+    }
+
+    private sealed class UploadBatchSummary
+    {
+        public int BatchNumber { get; init; }
+        public DateTime CreatedAt { get; init; }
+        public int FileCount { get; init; }
+        public int TrilingualCount { get; init; }
+        public int NeedsOcrCount { get; init; }
+        public int ErrorCount { get; init; }
+        public int NeedsReviewCount { get; init; }
+        public string FilePreview { get; set; } = string.Empty;
     }
 }
