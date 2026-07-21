@@ -20,33 +20,42 @@
                         <span>@(_sidebarCollapsed ? ">" : "<")</span>
                     </button>
 
-                    <div class="app-breadcrumb">
-                        <span class="app-breadcrumb-item">Workspace</span>
-                        <span class="app-breadcrumb-separator">/</span>
-                        <span class="app-breadcrumb-item current">@CurrentPageLabel</span>
-                    </div>
+                    @if (!IsUploadCheckPage)
+                    {
+                        <div class="app-breadcrumb">
+                            <span class="app-breadcrumb-item">Workspace</span>
+                            <span class="app-breadcrumb-separator">/</span>
+                            <span class="app-breadcrumb-item current">@CurrentPageLabel</span>
+                        </div>
+                    }
                 </div>
                 <div class="app-title-row">
-                    <h1 class="app-title">Trilingual Checker</h1>
-                    <span class="app-page-chip">@CurrentPageLabel</span>
+                    <h1 class="app-title">@CurrentPageTitle</h1>
+                    @if (!IsUploadCheckPage)
+                    {
+                        <span class="app-page-chip">@CurrentPageLabel</span>
+                    }
                 </div>
-                <p class="app-subtitle">Source data, upload check, review, and status in one workspace.</p>
+                <p class="app-subtitle">@CurrentPageSubtitle</p>
             </div>
 
-            <div class="app-header-meta">
-                <div class="app-status-chip @StatusClass(Job.State)">
-                    <span class="status-dot"></span>
-                    <span>@StatusText(Job.State)</span>
-                </div>
-                <span class="header-org-chip">PT. MTI</span>
-                <div class="header-user-card">
-                    <span class="header-user-avatar">TC</span>
-                    <div>
-                        <strong>Operator</strong>
-                        <small>workflow</small>
+            @if (!IsUploadCheckPage)
+            {
+                <div class="app-header-meta">
+                    <div class="app-status-chip @StatusClass(Job.State)">
+                        <span class="status-dot"></span>
+                        <span>@StatusText(Job.State)</span>
+                    </div>
+                    <span class="header-org-chip">PT. MTI</span>
+                    <div class="header-user-card">
+                        <span class="header-user-avatar">TC</span>
+                        <div>
+                            <strong>Operator</strong>
+                            <small>workflow</small>
+                        </div>
                     </div>
                 </div>
-            </div>
+            }
         </header>
 
         <main class="app-content">
@@ -107,6 +116,14 @@
             : IsStatusPage
                 ? "Status"
                 : "Workspace";
+
+    private string CurrentPageTitle => IsUploadCheckPage
+        ? "Document Pipeline"
+        : "Trilingual Checker";
+
+    private string CurrentPageSubtitle => IsUploadCheckPage
+        ? "Securely ingest and verify trilingual legal documents."
+        : "Source data, upload check, review, and status in one workspace.";
 
     private void ToggleSidebar() => _sidebarCollapsed = !_sidebarCollapsed;
 }

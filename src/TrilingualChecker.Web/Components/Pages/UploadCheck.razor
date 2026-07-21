@@ -8,99 +8,33 @@
 <PageTitle>Upload Check</PageTitle>
 
 <div class="page-surface">
-    <section class="workspace-header workspace-header-compact">
-        <div>
-            <p class="section-kicker">Upload Check</p>
-            <h2 class="section-title">Upload file lalu cek apakah dokumen sudah trilingual.</h2>
-            <p class="section-lead">Halaman ini tidak bergantung ke SharePoint. Upload file langsung, lalu sistem mengecek keberadaan bahasa Indonesia, Inggris, dan China dalam satu alur yang singkat.</p>
-        </div>
+    <section class="content-panel stitch-upload-shell">
+        <label class="@UploadDropzoneClass stitch-dropzone"
+               @ondragenter="HandleDragEnter"
+               @ondragenter:preventDefault="true"
+               @ondragover="HandleDragOver"
+               @ondragover:preventDefault="true"
+               @ondragleave="HandleDragLeave"
+               @ondragleave:preventDefault="true"
+               @ondrop="HandleDrop"
+               @ondrop:preventDefault="true">
+            <InputFile class="upload-input"
+                       OnChange="HandleFilesSelected"
+                       multiple
+                       accept=".pdf,.docx,.xlsx,.xls,.doc" />
+            <span class="upload-dropzone-icon material-symbols-outlined" aria-hidden="true">upload_file</span>
+            <span class="upload-dropzone-title">Upload Your Document</span>
+            <span class="upload-dropzone-help">Drag and drop files here, or browse. Supports @string.Join(", ", UploadCheckAnalysisService.GetAcceptedExtensions()).</span>
+            <span class="btn btn-primary">Select Files</span>
+        </label>
 
-        <div class="workspace-header-actions">
-            <a class="text-action" href="/">Dashboard</a>
-            <a class="text-action" href="masterlist">Masterlist</a>
-        </div>
-    </section>
-
-    <section class="summary-grid summary-grid-tight">
-        <div class="stat-panel">
-            <span class="stat-label">File dicek</span>
-            <span class="stat-value">@_results.Count</span>
-            <span class="stat-help">Jumlah file yang sudah dianalisis pada sesi ini.</span>
-        </div>
-        <div class="stat-panel stat-panel-success">
-            <span class="stat-label">Trilingual</span>
-            <span class="stat-value">@_results.Count(r => r.IsTrilingual)</span>
-            <span class="stat-help">File yang memenuhi tiga bahasa sekaligus.</span>
-        </div>
-        <div class="stat-panel stat-panel-warning">
-            <span class="stat-label">Perlu aksi</span>
-            <span class="stat-value">@_results.Count(r => !r.IsTrilingual)</span>
-            <span class="stat-help">File yang belum trilingual atau perlu perhatian.</span>
-        </div>
-        <div class="stat-panel">
-            <span class="stat-label">Perlu OCR</span>
-            <span class="stat-value">@_results.Count(r => r.ExtractionStatus == TrilingualChecker.Core.Detection.ExtractionStatus.NeedsOcr)</span>
-            <span class="stat-help">File yang teksnya belum cukup dan butuh OCR untuk verifikasi lebih akurat.</span>
-        </div>
-    </section>
-
-    <section class="content-panel mt-4">
-        <div class="panel-header">
-            <div>
-                <p class="section-kicker">Upload Panel</p>
-                <h3 class="h4 mb-1">Pilih satu atau beberapa file</h3>
-                <p class="panel-copy mb-0">Klik area upload di bawah untuk memilih file. Maksimal ukuran file `20 MB` per file dan hasil analisis akan langsung muncul di tabel.</p>
-            </div>
-        </div>
-
-        <div class="upload-stage">
-            <div class="upload-stage-copy upload-stage-inline-notes">
-                <div class="upload-stage-note">
-                    <strong>Format yang diterima</strong>
-                    <span>@string.Join(", ", UploadCheckAnalysisService.GetAcceptedExtensions())</span>
-                </div>
-                <div class="upload-stage-note">
-                    <strong>Kapasitas upload</strong>
-                    <span>Maksimal 10 file per batch, masing-masing hingga 20 MB.</span>
-                </div>
-                <div class="upload-stage-note">
-                    <strong>Catatan OCR</strong>
-                    <span>Scan PDF tanpa text layer bisa terdeteksi sebagai `Needs OCR`.</span>
-                </div>
-            </div>
-
-            <div>
-                <label class="@UploadDropzoneClass"
-                       @ondragenter="HandleDragEnter"
-                       @ondragenter:preventDefault="true"
-                       @ondragover="HandleDragOver"
-                       @ondragover:preventDefault="true"
-                       @ondragleave="HandleDragLeave"
-                       @ondragleave:preventDefault="true"
-                       @ondrop="HandleDrop"
-                       @ondrop:preventDefault="true">
-                    <InputFile class="upload-input"
-                               OnChange="HandleFilesSelected"
-                               multiple
-                               accept=".pdf,.docx,.xlsx,.xls,.doc" />
-                    <span class="upload-dropzone-icon">UP</span>
-                    <span class="upload-dropzone-title">@(_isDragActive ? "Lepaskan file di sini" : "Klik atau tarik file ke area ini")</span>
-                    <span class="upload-dropzone-help">@(_isDragActive ? "File akan langsung dianalisis setelah dilepas ke dropzone." : "Bisa pilih satu atau beberapa file sekaligus tanpa pindah halaman.")</span>
-                    <span class="upload-dropzone-meta">
-                        <span class="pill">Maks 10 file</span>
-                        <span class="pill">20 MB per file</span>
-                        <span class="pill">Analisis langsung</span>
-                    </span>
-                </label>
-
-                <div class="upload-inline-actions">
-                    <span class="upload-dropzone-help">Gunakan PDF, DOCX, XLSX, XLS, atau DOC untuk hasil terbaik.</span>
-                @if (_results.Count > 0)
-                {
-                    <button class="btn btn-outline-danger" @onclick="ClearResults">Bersihkan hasil</button>
-                }
-                </div>
-            </div>
+        <div class="stitch-inline-note">
+            <span>Maksimal 10 file per batch, masing-masing hingga 20 MB.</span>
+            <span>Scan PDF tanpa text layer bisa terdeteksi sebagai `Needs OCR`.</span>
+            @if (_results.Count > 0)
+            {
+                <button class="btn btn-outline-danger" @onclick="ClearResults">Clear Results</button>
+            }
         </div>
 
         @if (!string.IsNullOrWhiteSpace(_message))
@@ -123,8 +57,8 @@
             <div class="panel-header">
                 <div>
                     <p class="section-kicker">Batch Summary</p>
-                    <h3 class="h4 mb-1">Riwayat upload pada sesi ini</h3>
-                    <p class="panel-copy mb-0">Setiap batch menyimpan ringkasan hasil agar operator bisa cepat melihat gelombang upload mana yang sudah siap dan mana yang masih perlu tindak lanjut.</p>
+                    <h3 class="h4 mb-1">Recent Upload Batches</h3>
+                    <p class="panel-copy mb-0">Ringkasan cepat untuk setiap batch upload agar operator bisa langsung membaca status sesi audit saat ini.</p>
                 </div>
                 <div class="toolbar-actions">
                     <span class="pill">@_batches.Count batch</span>
@@ -174,9 +108,9 @@
     <section class="content-panel mt-4">
         <div class="panel-header">
             <div>
-                <p class="section-kicker">Hasil Analisis</p>
-                <h3 class="h4 mb-1">Hasil cek trilingual</h3>
-                <p class="panel-copy mb-0">Gunakan tabel ini untuk melihat file mana yang sudah trilingual, mana yang belum, dan apa alasannya.</p>
+                <p class="section-kicker">Recent Documents</p>
+                <h3 class="h4 mb-1">Analysis Results</h3>
+                <p class="panel-copy mb-0">Gunakan tabel ini untuk melihat file mana yang sudah trilingual, mana yang belum, dan apa penyebab utamanya.</p>
             </div>
             @if (_results.Count > 0)
             {
@@ -192,11 +126,11 @@
         @if (_results.Count == 0)
         {
             <div class="empty-state upload-empty-state">
-                <strong>Belum ada file yang dianalisis.</strong>
-                <p class="mb-0 mt-2">Mulai dari panel upload di atas, lalu sistem akan menampilkan status bahasa, kebutuhan OCR, dan cuplikan hasil ekstraksi.</p>
+                <strong>Belum ada dokumen terbaru.</strong>
+                <p class="mb-0 mt-2">Upload file di area atas, lalu hasil audit akan muncul di sini sebagai daftar dokumen terbaru untuk direview atau diexport.</p>
                 <div class="empty-checklist">
                     <span class="pill">Upload hingga 10 file</span>
-                    <span class="pill">Cek ID, EN, ZH sekaligus</span>
+                    <span class="pill">Trilingual audit</span>
                     <span class="pill">Export CSV setelah selesai</span>
                 </div>
             </div>
